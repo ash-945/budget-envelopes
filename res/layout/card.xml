@@ -7,6 +7,12 @@
     android:orientation="horizontal"
     android:foreground="@drawable/panel_outline"
     android:background="@drawable/stateful_card_background">
+    <View
+        android:id="@+id/envelope_color_stripe"
+        android:layout_width="@dimen/envelopeColorStripe"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:visibility="invisible" />
     <CheckedTextView android:id="@+id/name"
               android:padding="@dimen/cardPadding"
               android:textColor="@color/foreground"

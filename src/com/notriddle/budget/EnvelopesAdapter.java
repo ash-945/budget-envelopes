@@ -32,49 +32,37 @@ import android.widget.TextView;
 public class EnvelopesAdapter extends CursorAdapter {
     LayoutInflater mInflater;
 
-    private int sdkVersion = android.os.Build.VERSION.SDK_INT;
-
     public EnvelopesAdapter(Context cntx, Cursor csr) {
         super(cntx, csr, 0);
         mInflater = LayoutInflater.from(cntx);
     }
 
     private static class CardContents {
-        public CardContents(View v) {
-            name = (TextView) v.findViewById(R.id.name);
-            value = (TextView) v.findViewById(R.id.value);
-            parent = v;
-        }
-        public View parent;
-        public TextView name;
-        public TextView value;
-    };
+        final TextView name;
+        final TextView value;
+        final View colorStripe;
 
-    @Override public void bindView(View v, Context cntx, Cursor csr) {
-        CardContents contents = (CardContents) v.getTag();
-        fillCardContents(cntx, contents, csr);
+        CardContents(View view) {
+            name = view.findViewById(R.id.name);
+            value = view.findViewById(R.id.value);
+            colorStripe = view.findViewById(R.id.envelope_color_stripe);
+        }
     }
 
-    @Override public View newView(Context cntx, Cursor csr, ViewGroup par) {
-        View retVal = mInflater.inflate(R.layout.card, par, false);
-        CardContents contents = new CardContents(retVal);
-        retVal.setTag(contents);
-        fillCardContents(cntx, contents, csr);
-        return retVal;
+    @Override public void bindView(View view, Context context, Cursor cursor) {
+        CardContents contents = (CardContents) view.getTag();
+        contents.name.setText(cursor.getString(cursor.getColumnIndexOrThrow("name")));
+        long cents = cursor.getLong(cursor.getColumnIndexOrThrow("cents"));
+        contents.value.setText(EditMoney.toColoredMoney(context, cents));
+        int color = cursor.getInt(cursor.getColumnIndexOrThrow("color"));
+        contents.colorStripe.setBackgroundColor(color);
+        contents.colorStripe.setVisibility(color == 0 ? View.INVISIBLE : View.VISIBLE);
     }
 
-    private void fillCardContents(Context cntx, CardContents contents, Cursor csr) {
-        contents.name.setText(csr.getString(csr.getColumnIndexOrThrow("name")));
-        long cents = csr.getLong(csr.getColumnIndexOrThrow("cents"));
-        contents.value.setText(EditMoney.toColoredMoney(cntx, cents));
-        int color = csr.getInt(csr.getColumnIndexOrThrow("color"));
-        contents.name.setTextColor(Util.envelopeForeground(cntx, color));
-        if(sdkVersion < android.os.Build.VERSION_CODES.JELLY_BEAN) {
-            contents.name.setBackgroundDrawable(getColorStateDrawable(color));
-        } else {
-            contents.name.setBackground(getColorStateDrawable(color));
-        }
-
+    @Override public View newView(Context context, Cursor cursor, ViewGroup parent) {
+        View card = mInflater.inflate(R.layout.card, parent, false);
+        card.setTag(new CardContents(card));
+        return card;
     }
 
     public static Drawable getColorStateDrawable(int color) {
