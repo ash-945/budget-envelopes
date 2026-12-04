@@ -19,7 +19,6 @@
 package com.notriddle.budget;
 
 import android.app.ActionBar;
-import android.app.Activity;
 import android.app.DialogFragment;
 import android.app.Fragment;
 import android.app.FragmentManager;
@@ -31,11 +30,9 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.AsyncTask;
-import android.os.Build;
 import android.os.Bundle;
-import android.support.v4.app.ActionBarDrawerToggle;
-import android.support.v4.widget.DrawerLayout;
-import android.util.Log;
+import androidx.activity.OnBackPressedCallback;
+import androidx.drawerlayout.widget.DrawerLayout;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -50,29 +47,32 @@ public class EnvelopesActivity extends LockedActivity
     ListView mNavDrawer;
     NavAdapter mNavAdapter;
     DrawerLayout mDrawerLayout;
-    ActionBarDrawerToggle mNavToggle;
+    boolean mDrawerIndicatorEnabled;
     ColorDrawable mActionBarColor;
     View mCustomActionBarView;
     int mColor;
+    private final OnBackPressedCallback budgetBack = new OnBackPressedCallback(false) {
+        @Override public void handleOnBackPressed() {
+            navigateBack();
+        }
+    };
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity);
         setupActionBarBackground();
         setupDrawer();
+        getOnBackPressedDispatcher().addCallback(this, budgetBack);
 
         if (state == null) {
             final Intent i = getIntent();
             final Bundle args = i.getExtras();
             final Uri data = i.getData();
-            final String fragmentName = data != null
-                ? data.getHost()
-                : EnvelopesFragment.class.getName();
-            try {
-                topFragment(Class.forName(fragmentName), FragmentTransaction.TRANSIT_FRAGMENT_FADE, args);
-            } catch (Exception e) {
-                throw new Error(e);
-            }
+            boolean fromWidget = data != null && "fragment".equals(data.getScheme())
+                && EnvelopeDetailsFragment.class.getName().equals(data.getHost())
+                && args != null && args.containsKey("com.notriddle.budget.envelope");
+            topFragment(fromWidget ? EnvelopeDetailsFragment.class : EnvelopesFragment.class,
+                FragmentTransaction.TRANSIT_FRAGMENT_FADE, fromWidget ? args : null);
         } else {
             configureFragment(
                 getFragmentManager().findFragmentById(R.id.content_frame)
@@ -81,18 +81,9 @@ public class EnvelopesActivity extends LockedActivity
     }
 
     private void setupActionBarBackground() {
-        mColor = 0xFFEEEEEE;
+        mColor = getColor(R.color.actionBarBackground);
         mActionBarColor = new ColorDrawable(mColor);
         getActionBar().setBackgroundDrawable(mActionBarColor);
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR1) {
-             mActionBarColor.setCallback(new Drawable.Callback() {
-                @Override public void invalidateDrawable(Drawable who) {
-                    getActionBar().setBackgroundDrawable(who);
-                }
-                @Override public void scheduleDrawable(Drawable who, Runnable what, long when) {}
-                @Override public void unscheduleDrawable(Drawable who, Runnable what) {}
-             });
-        }
     }
 
     private void setupDrawer() {
@@ -101,17 +92,12 @@ public class EnvelopesActivity extends LockedActivity
         mNavDrawer.setAdapter(mNavAdapter);
         mNavDrawer.setOnItemClickListener(this);
         mDrawerLayout = (DrawerLayout) findViewById(R.id.drawer_layout);
-        mNavToggle = new ActionBarDrawerToggle(
-            this,
-            mDrawerLayout,
-            R.drawable.ic_drawer,
-            R.string.drawerOpen_button,
-            R.string.drawerClose_button
-        ) {
+        mDrawerLayout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
             @Override public void onDrawerClosed(View v) {
-                super.onDrawerClosed(v);
                 ActionBar ab = getActionBar();
                 ab.setTitle(getTitle());
+                updateHomeIndicator();
+                updateBackCallback();
                 invalidateOptionsMenu();
                 if (mCustomActionBarView != null) {
                     ab.setCustomView(mCustomActionBarView);
@@ -120,9 +106,8 @@ public class EnvelopesActivity extends LockedActivity
                 }
             }
             @Override public void onDrawerSlide(View v, float off) {
-                super.onDrawerSlide(v, off);
                 int allIn = mColor;
-                int allOut = 0xFFEEEEEE;
+                int allOut = getColor(R.color.actionBarBackground);
                 int result = Color.rgb(
                     (int)(Color.red(allIn)*(1-off) + Color.red(allOut)*off),
                     (int)(Color.green(allIn)*(1-off) + Color.green(allOut)*off),
@@ -131,9 +116,10 @@ public class EnvelopesActivity extends LockedActivity
                 mActionBarColor.setColor(result);
             }
             @Override public void onDrawerOpened(View v) {
-                super.onDrawerOpened(v);
                 ActionBar ab = getActionBar();
                 ab.setTitle(getString(R.string.app_name));
+                updateHomeIndicator();
+                updateBackCallback();
                 invalidateOptionsMenu();
                 if (mCustomActionBarView != null) {
                     ab.setDisplayShowTitleEnabled(true);
@@ -141,20 +127,22 @@ public class EnvelopesActivity extends LockedActivity
                     ab.setCustomView(null);
                 }
             }
-        };
-        mDrawerLayout.setDrawerListener(mNavToggle);
-        getActionBar().setHomeButtonEnabled(true);
+        });
         getActionBar().setDisplayHomeAsUpEnabled(true);
     }
 
-    @Override public void onPostCreate(Bundle state) {
-        super.onPostCreate(state);
-        mNavToggle.syncState();
-    }
-
-    @Override public void onConfigurationChanged(Configuration config) {
-        super.onConfigurationChanged(config);
-        mNavToggle.onConfigurationChanged(config);
+    private void updateHomeIndicator() {
+        ActionBar bar = getActionBar();
+        if (mDrawerIndicatorEnabled) {
+            Drawable icon = getDrawable(R.drawable.ic_drawer).mutate();
+            icon.setTint(getColor(R.color.foreground));
+            bar.setHomeAsUpIndicator(icon);
+            bar.setHomeActionContentDescription(mDrawerLayout.isDrawerOpen(mNavDrawer)
+                ? R.string.drawerClose_button : R.string.drawerOpen_button);
+        } else {
+            bar.setHomeAsUpIndicator(0);
+            bar.setHomeActionContentDescription(0);
+        }
     }
 
     @Override public void onItemClick(AdapterView<?> parent, View view, int pos, long id) {
@@ -176,14 +164,18 @@ public class EnvelopesActivity extends LockedActivity
     }
 
     @Override public void onDismiss() {
-        onBackPressed();
+        navigateBack();
     }
 
     @Override public boolean onPrepareOptionsMenu(Menu menu) {
         boolean drawerOpen = mDrawerLayout.isDrawerOpen(mNavDrawer);
         int l = menu.size();
         for (int i = 0; i != l; ++i) {
-            menu.getItem(i).setVisible(!drawerOpen);
+            MenuItem item = menu.getItem(i);
+            item.setVisible(!drawerOpen);
+            if (item.getIcon() != null) {
+                item.getIcon().mutate().setTint(getColor(R.color.foreground));
+            }
         }
         return super.onPrepareOptionsMenu(menu);
     }
@@ -220,7 +212,12 @@ public class EnvelopesActivity extends LockedActivity
         configureFragment(frag);
     }
 
-    @Override public void onBackPressed() {
+    private void updateBackCallback() {
+        budgetBack.setEnabled(mDrawerLayout.isDrawerOpen(mNavDrawer)
+            || getFragmentManager().getBackStackEntryCount() > 0);
+    }
+
+    private void navigateBack() {
         FragmentManager fragmentManager = getFragmentManager();
         if (mDrawerLayout.isDrawerOpen(mNavDrawer)) {
             mDrawerLayout.closeDrawers();
@@ -229,13 +226,12 @@ public class EnvelopesActivity extends LockedActivity
             configureFragment(
                 fragmentManager.findFragmentById(R.id.content_frame)
             );
-        } else {
-            super.onBackPressed();
         }
     }
 
     private void configureFragment(Fragment frag) {
         ActionBar ab = getActionBar();
+        updateBackCallback();
         if (frag instanceof TitleFragment) {
             TitleFragment tFrag = (TitleFragment)frag;
             setTitle(tFrag.getTitle());
@@ -250,7 +246,8 @@ public class EnvelopesActivity extends LockedActivity
                     mNavDrawer.setItemChecked(i, false);
                 }
             }
-            mNavToggle.setDrawerIndicatorEnabled(isTopLevel);
+            mDrawerIndicatorEnabled = isTopLevel;
+            updateHomeIndicator();
         } else {
             throw new Error("Top-level fragment must be a TitleFragment");
         }
@@ -279,17 +276,24 @@ public class EnvelopesActivity extends LockedActivity
     }
 
     @Override public void onColorChange(int color) {
-        mColor = color == 0 ? 0xFFEEEEEE : color;
+        int nightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        mColor = color == 0 || nightMode == Configuration.UI_MODE_NIGHT_YES
+            ? getColor(R.color.actionBarBackground) : color;
         mActionBarColor.setColor(mColor);
     }
 
     @Override public boolean onOptionsItemSelected(MenuItem item) {
-        if (mNavToggle.onOptionsItemSelected(item)) {
-            return true;
-        }
         switch (item.getItemId()) {
             case android.R.id.home:
-                topFragment(EnvelopesFragment.class, FragmentTransaction.TRANSIT_FRAGMENT_CLOSE, null);
+                if (mDrawerLayout.isDrawerOpen(mNavDrawer)) {
+                    mDrawerLayout.closeDrawer(mNavDrawer);
+                } else if (mDrawerIndicatorEnabled) {
+                    mDrawerLayout.openDrawer(mNavDrawer);
+                } else if (getFragmentManager().getBackStackEntryCount() > 0) {
+                    navigateBack();
+                } else {
+                    topFragment(EnvelopesFragment.class, FragmentTransaction.TRANSIT_FRAGMENT_CLOSE, null);
+                }
                 return true;
         }
         return super.onOptionsItemSelected(item);

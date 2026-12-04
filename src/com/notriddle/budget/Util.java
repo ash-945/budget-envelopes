@@ -20,6 +20,8 @@ package com.notriddle.budget;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.graphics.Color;
+import androidx.core.graphics.ColorUtils;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
 import android.util.SparseIntArray;
@@ -30,6 +32,13 @@ import java.util.Iterator;
 import java.util.Set;
 
 public class Util {
+    static int envelopeForeground(Context context, int background) {
+        if (background == 0) {
+            return context.getColor(R.color.foreground);
+        }
+        return ColorUtils.calculateLuminance(background) >= 0.18 ? Color.BLACK : Color.WHITE;
+    }
+
     public static Bundle packSparseIntArray(SparseIntArray a) {
         Bundle b = new Bundle();
         for (int i = 0; i != a.size(); ++i) {

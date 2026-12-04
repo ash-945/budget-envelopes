@@ -18,29 +18,23 @@
 
 package com.notriddle.budget;
 
-import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.Dialog;
 import android.app.DialogFragment;
 import android.app.Fragment;
-import android.app.FragmentTransaction;
-import android.app.LoaderManager;
 import android.app.LoaderManager.LoaderCallbacks;
 import android.content.ContentValues;
-import android.content.Intent;
 import android.content.Loader;
-import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
-import android.net.Uri;
 import android.os.Bundle;
-import android.preference.PreferenceManager;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
+import android.widget.PopupMenu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AbsListView;
 import android.widget.AdapterView;
 import android.widget.GridView;
 import android.widget.TextView;
@@ -49,16 +43,14 @@ public class EnvelopesFragment extends Fragment
                                implements LoaderCallbacks<Cursor>,
                                           GridView.OnItemClickListener,
                                           MonitorScrollView.OnScrollListener,
-                                          DeleteAdapter.Deleter,
+                                          AdapterView.OnItemLongClickListener,
                                           TitleFragment {
     GridView mGrid;
     EnvelopesAdapter mEnvelopes;
-    DeleteAdapter mDeleteAdapter;
     TextView mTotal;
     View mTotalContainer;
     View mTotalLabel;
     MonitorScrollView mScroll;
-    SharedPreferences mPrefs;
 
     public EnvelopesFragment() {
         setHasOptionsMenu(true);
@@ -67,24 +59,25 @@ public class EnvelopesFragment extends Fragment
     @Override public View onCreateView(LayoutInflater inflater, ViewGroup cont,
                                        Bundle state) {
         View retVal = inflater.inflate(R.layout.envelopesactivity, cont, false);
-        mPrefs = PreferenceManager
-                 .getDefaultSharedPreferences(getActivity().getBaseContext());
         mGrid = (GridView) retVal.findViewById(R.id.grid);
-        getLoaderManager().initLoader(0, null, this);
         mEnvelopes = new EnvelopesAdapter(getActivity(), null);
-        mDeleteAdapter = new DeleteAdapter(getActivity(), this, mEnvelopes, 0);
-        mGrid.setAdapter(mDeleteAdapter);
+        mGrid.setAdapter(mEnvelopes);
         mGrid.setOnItemClickListener(this);
+        mGrid.setOnItemLongClickListener(this);
         mTotalContainer = retVal.findViewById(R.id.totalamount);
         mTotal = (TextView) mTotalContainer.findViewById(R.id.value);
         mTotalLabel = mTotalContainer.findViewById(R.id.name);
         mScroll = (MonitorScrollView) retVal.findViewById(R.id.scroll);
         mScroll.setOnScrollListener(this);
+        getLoaderManager().initLoader(0, null, this);
         return retVal;
     }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (getChildFragmentManager().findFragmentById(R.id.graph) != null) {
+            return;
+        }
         Fragment frag = Fragment.instantiate(
             getActivity(),
             GraphFragment.class.getName()
@@ -98,35 +91,59 @@ public class EnvelopesFragment extends Fragment
         return getActivity().getString(R.string.app_name);
     }
 
-    @Override public void onPause() {
-        super.onPause();
-        mDeleteAdapter.performDelete();
+    @Override public boolean onItemLongClick(AdapterView<?> parent, View view,
+                                              int position, long id) {
+        Cursor envelope = (Cursor) parent.getItemAtPosition(position);
+        String name = envelope.getString(envelope.getColumnIndexOrThrow("name"));
+        PopupMenu menu = new PopupMenu(getActivity(), view);
+        menu.getMenu().add(R.string.delete_envelope);
+        menu.setOnMenuItemClickListener(item -> {
+            DeleteEnvelopeDialog.newInstance(id, name)
+                .show(getFragmentManager(), "delete-envelope");
+            return true;
+        });
+        menu.show();
+        return true;
     }
 
-    @Override public void performDelete(long id) {
-        deleteEnvelope((int)id);
-    }
-    @Override public void onDelete(long id) {
-        loadEnvelopesData(mEnvelopes.getCursor());
-    }
-    @Override public void undoDelete(long id) {
-        loadEnvelopesData(mEnvelopes.getCursor());
-    }
+    public static class DeleteEnvelopeDialog extends DialogFragment {
+        static DeleteEnvelopeDialog newInstance(long id, String name) {
+            DeleteEnvelopeDialog dialog = new DeleteEnvelopeDialog();
+            Bundle args = new Bundle();
+            args.putLong("id", id);
+            args.putString("name", name);
+            dialog.setArguments(args);
+            return dialog;
+        }
 
-    private void deleteEnvelope(int id) {
-        SQLiteDatabase db = (new EnvelopesOpenHelper(getActivity()))
-                            .getWritableDatabase();
-        db.beginTransaction();
-        try {
-            db.execSQL("DELETE FROM envelopes WHERE _id = ?",
-                       new String[] {Integer.toString(id)});
-            db.execSQL("DELETE FROM log WHERE envelope = ?",
-                       new String[] {Integer.toString(id)});
-            db.setTransactionSuccessful();
+        @Override public Dialog onCreateDialog(Bundle state) {
+            String name = getArguments().getString("name");
+            String message = name == null || name.isEmpty()
+                ? getString(R.string.delete_envelope_message)
+                : getString(R.string.delete_named_envelope_message, name);
+            return new AlertDialog.Builder(getActivity())
+                .setTitle(R.string.delete_envelope)
+                .setMessage(message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.delete_envelope, (dialog, button) ->
+                    deleteEnvelope(getArguments().getLong("id")))
+                .create();
+        }
+
+        private void deleteEnvelope(long id) {
+            EnvelopesOpenHelper helper = new EnvelopesOpenHelper(getActivity());
+            try (SQLiteDatabase db = helper.getWritableDatabase()) {
+                String[] args = {Long.toString(id)};
+                db.beginTransaction();
+                try {
+                    db.delete("log", "envelope = ?", args);
+                    db.delete("envelopes", "_id = ?", args);
+                    db.setTransactionSuccessful();
+                } finally {
+                    db.endTransaction();
+                }
+            }
             getActivity().getContentResolver().notifyChange(EnvelopesOpenHelper.URI, null);
-        } finally {
-            db.endTransaction();
-            db.close();
         }
     }
 
@@ -152,30 +169,18 @@ public class EnvelopesFragment extends Fragment
     }
 
     @Override public void onLoadFinished(Loader<Cursor> ldr, Cursor data) {
-        loadEnvelopesData(data);
-    }
-    private void loadEnvelopesData(Cursor data) {
-        data.moveToFirst();
-        int l = data.getCount();
         long total = 0;
-        boolean hasColor = false;
-        for (int i = 0; i != l; ++i) {
-            int id = data.getInt(data.getColumnIndexOrThrow("_id"));
-            if (id != mDeleteAdapter.getDeletedId()) {
-                total += data.getLong(data.getColumnIndexOrThrow("cents"));
-                int color = data.getInt(data.getColumnIndexOrThrow("color"));
-                if (color != 0) {
-                    hasColor = true;
-                }
-            }
-            data.moveToNext();
+        int cents = data.getColumnIndexOrThrow("cents");
+        data.moveToPosition(-1);
+        while (data.moveToNext()) {
+            total += data.getLong(cents);
         }
         mTotal.setText(EditMoney.toColoredMoney(getActivity(), total));
-        mEnvelopes.changeCursor(data);
+        mEnvelopes.swapCursor(data);
     }
 
     @Override public void onLoaderReset(Loader<Cursor> ldr) {
-        mEnvelopes.changeCursor(null);
+        mEnvelopes.swapCursor(null);
     }
 
     @Override public void onItemClick(AdapterView<?> a, View v, int pos, long id) {

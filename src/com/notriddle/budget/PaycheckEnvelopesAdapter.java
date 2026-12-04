@@ -128,6 +128,7 @@ public class PaycheckEnvelopesAdapter extends CursorAdapter {
         contents.value.setTag(id);
         mDeposites.put(id, Long.valueOf(cents));
         int color = csr.getInt(csr.getColumnIndexOrThrow("color"));
+        contents.name.setTextColor(Util.envelopeForeground(contents.name.getContext(), color));
         if (color == 0) {
             contents.name.setBackgroundDrawable(null);
         } else {

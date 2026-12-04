@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" >
 
+    <SwitchPreference
+        android:key="com.notriddle.budget.amoled"
+        android:defaultValue="false"
+        android:summary="@string/amoled_mode_summary"
+        android:title="@string/amoled_mode" />
+
     <EditTextPreference
         android:key="com.notriddle.budget.pin"
         android:summary="@string/pin_settings_summary"

@@ -5,7 +5,7 @@
               android:background="@color/cardBackground">
     <TextView
         android:id="@+id/name"
-        android:textColor="#000"
+        android:textColor="@color/foreground"
         android:textSize="22sp"
         android:fontFamily="sans-serif-light"
         android:singleLine="true"
@@ -25,7 +25,7 @@
         <com.notriddle.budget.EditMoney
             android:id="@+id/value"
             android:hint="@string/amount_hint"
-            android:textColor="#000"
+            android:textColor="@color/foreground"
             android:textSize="18sp"
             android:textStyle="bold"
             android:layout_width="wrap_content"

@@ -50,7 +50,7 @@ public class WidgetProvider extends AppWidgetProvider {
             act.setData(Uri.parse("fragment://"+EnvelopeDetailsFragment.class.getName()+"/"+widgetIds[i]));
             act.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetIds[i]);
             PendingIntent actPending = PendingIntent.getActivity(
-                cntx, 0, act, PendingIntent.FLAG_UPDATE_CURRENT
+                cntx, 0, act, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE
             );
             views.setPendingIntentTemplate(R.id.grid, actPending);
             manager.updateAppWidget(widgetIds[i], views);

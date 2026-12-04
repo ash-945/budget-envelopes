@@ -6,7 +6,7 @@
               android:textColor="@color/dialogWindowTitle"
               android:textSize="22sp"
               android:padding="@dimen/titlePadding"
-              android:background="@drawable/dialog_background_title"
+              android:background="@color/cardBackground"
               android:layout_width="fill_parent"
               android:layout_height="wrap_content"/>
 </LinearLayout>

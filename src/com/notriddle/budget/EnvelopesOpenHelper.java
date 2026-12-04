@@ -29,11 +29,15 @@ import java.util.GregorianCalendar;
 public class EnvelopesOpenHelper extends SQLiteOpenHelper {
     static final String DB_NAME = "envelopes.db";
     static final int DB_VERSION = 7;
-    public static final Uri URI = Uri.parse("sqlite://com.notriddle.budget/envelopes");
+    public static final Uri URI = Uri.parse("content://com.notriddle.budget.envelopes/envelopes");
 
     Context mCntx;
     public EnvelopesOpenHelper(Context cntx) {
-        super(cntx, DB_NAME, null, DB_VERSION);
+        this(cntx, DB_NAME);
+    }
+
+    EnvelopesOpenHelper(Context cntx, String name) {
+        super(cntx, name, null, DB_VERSION);
         mCntx = cntx;
     }
     @Override public void onCreate(SQLiteDatabase db) {

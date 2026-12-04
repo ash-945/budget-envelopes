@@ -90,7 +90,7 @@ public abstract class OkFragment extends DialogFragment
     }
 
     @Override public AlertDialog onCreateDialog(Bundle state) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(getActivity(), R.style.Theme_Dialog);
+        AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
         LayoutInflater inflater = LayoutInflater.from(builder.getContext());
         View v = onCreateInternalView(inflater, null, state);
         View t = inflater.inflate(R.layout.custom_title, null, false);

@@ -9,7 +9,7 @@
                  android:layout_height="wrap_content"
                  android:background="@color/windowBackground">
     <TextView android:id="@+id/envelope"
-              android:textColor="#000"
+              android:textColor="@color/foreground"
               android:textSize="18sp"
               android:layout_width="fill_parent"
               android:layout_height="wrap_content"

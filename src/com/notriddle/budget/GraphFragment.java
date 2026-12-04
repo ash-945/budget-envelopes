@@ -18,28 +18,22 @@
 
 package com.notriddle.budget;
 
-import android.app.Activity;
 import android.app.Fragment;
-import android.app.LoaderManager;
 import android.app.LoaderManager.LoaderCallbacks;
-import android.content.ContentValues;
-import android.content.Intent;
+import android.content.Context;
 import android.content.Loader;
 import android.database.Cursor;
-import android.database.sqlite.SQLiteDatabase;
+import android.database.MatrixCursor;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.os.AsyncTask;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewGroup.LayoutParams;
 import android.widget.ImageView;
 import java.text.DateFormat;
 import java.util.Date;
@@ -65,10 +59,8 @@ public class GraphFragment extends Fragment
         int cardPadding = getActivity().getResources()
                           .getDimensionPixelSize(R.dimen.cardPadding);
         int width = getActivity().getWindow().getWindowManager().getDefaultDisplay().getWidth()-2*(cardSpacing)-2*(cardPadding);
-        Log.d("Budget", "GraphFragment.onCreateVeiw(): width="+width);
         int height = getActivity().getResources()
                      .getDimensionPixelSize(R.dimen.graphHeight);
-        Log.d("Budget", "GraphFragment.onCreateView(): height="+height);
 
         ViewGroup.LayoutParams params = new ViewGroup.LayoutParams(width, height);
         retVal.setLayoutParams(params);
@@ -95,14 +87,22 @@ public class GraphFragment extends Fragment
                                 .getDimensionPixelSize(R.dimen.cardPadding);
         final int textSize = cardPadding*2;
         final int width = getActivity().getWindow().getWindowManager().getDefaultDisplay().getWidth()-2*(cardSpacing)-2*(cardPadding);
-        Log.d("Budget", "GraphFragment.onLoadFinished(): width="+width);
         final int height = getActivity().getResources()
                            .getDimensionPixelSize(R.dimen.graphHeight);
-        Log.d("Budget", "GraphFragment.onLoadFinished(): height="+height);
 
+        // The loader owns its cursor and can replace it while the chart is being rendered.
+        MatrixCursor snapshot = new MatrixCursor(data.getColumnNames(), data.getCount());
+        data.moveToPosition(-1);
+        while (data.moveToNext()) {
+            snapshot.addRow(new Object[] {data.getLong(0), data.getInt(1), data.getInt(2),
+                data.getLong(3), data.getString(4), data.getLong(5)});
+        }
+        Context context = getActivity();
         (new AsyncTask<Object, Object, Bitmap>() {
             protected Bitmap doInBackground(Object... o) {
-                return generateBitmap(data, cardSpacing, cardPadding, textSize, width, height);
+                try (MatrixCursor rows = snapshot) {
+                    return generateBitmap(context, rows, cardPadding, textSize, width, height);
+                }
             }
             protected void onPostExecute(Bitmap chart) {
                 ImageView view = (ImageView)getView();
@@ -110,11 +110,12 @@ public class GraphFragment extends Fragment
                   view.setImageBitmap(chart);
                 }
             }
-        }).execute();;
+        }).execute();
 
     }
 
-    private Bitmap generateBitmap(Cursor data, int cardSpacing, int cardPadding, int textSize, int width, int height) {
+    private Bitmap generateBitmap(Context context, Cursor data, int cardPadding, int textSize,
+                                  int width, int height) {
 
         int l = data.getCount();
         data.moveToFirst();
@@ -140,16 +141,14 @@ public class GraphFragment extends Fragment
         Canvas chartCanvas = new Canvas(chart);
         chartCanvas.drawColor(Color.TRANSPARENT);
         Paint pen = new Paint();
-        pen.setColor(0xFF000000);
+        pen.setColor(context.getColor(R.color.foreground));
         pen.setTextAlign(Paint.Align.CENTER);
         pen.setTextSize(textSize);
         Paint brush = new Paint();
         brush.setDither(true);
         brush.setHinting(Paint.HINTING_ON);
         brush.setStyle(Paint.Style.STROKE);
-        float stroke = getActivity()
-                       .getResources()
-                        .getDimension(R.dimen.graphStroke);
+        float stroke = context.getResources().getDimension(R.dimen.graphStroke);
         brush.setStrokeWidth(stroke);
         int currentEnvelope = -1;
         Path currentPath = null;
@@ -161,26 +160,18 @@ public class GraphFragment extends Fragment
             int envelope = data.getInt(1);
             long cents = data.getLong(0);
             long time = data.getLong(3);
-            float pointHeight = usableHeight-(float)((cents-minCents)*usableHeight/((double)(maxCents-minCents)))+stroke;
-            float pointPosition = (float)((time-minTime)*usableWidth/((double)(maxTime-minTime)))+stroke+textSize;
-            Log.d("Budget", "GraphFragment.onLoadFinished(): envelope="+envelope);
-            Log.d("Budget", "GraphFragment.onLoadFinished(): envelope.name="+data.getString(4));
-            Log.d("Budget", "GraphFragment.onLoadFinished(): cents="+cents);
-            Log.d("Budget", "GraphFragment.onLoadFinished(): pointHeight="+pointHeight);
-            Log.d("Budget", "GraphFragment.onLoadFinished(): time="+time);
-            Log.d("Budget", "GraphFragment.onLoadFinished(): pointPosition="+pointPosition);
+            float pointHeight = usableHeight-(float)((cents-minCents)*usableHeight/Math.max(1d, maxCents - (double) minCents))+stroke;
+            float pointPosition = (float)((time-minTime)*usableWidth/Math.max(1d, maxTime - (double) minTime))+stroke+textSize;
             if (envelope != currentEnvelope) {
                 if (currentPath != null) {
                     currentPath.rLineTo(usableWidth, 0);
                     chartCanvas.drawPath(currentPath, brush);
                 }
                 int color = data.getInt(2);
-                //brush = new Paint(brush);
                 brush.setColor(color);
                 currentEnvelope = envelope;
                 currentPath = new Path();
                 int transactionCents = data.getInt(5);
-                Log.d("Budget", "GraphFragment.onLoadFinished(): first transaction? "+(transactionCents == cents));
                 if (transactionCents != cents) {
                     currentPath.moveTo(stroke+textSize, pointHeight);
                     currentPath.lineTo(pointPosition, pointHeight);
@@ -199,16 +190,16 @@ public class GraphFragment extends Fragment
         Path side = new Path();
         side.moveTo(textSize, height);
         side.lineTo(textSize, 0);
-        chartCanvas.drawTextOnPath(getActivity().getString(R.string.envelopeDetails_balance), side, 0, 0, pen);
+        chartCanvas.drawTextOnPath(context.getString(R.string.envelopeDetails_balance), side, 0, 0, pen);
         Path bottom = new Path();
         bottom.moveTo(0, height-cardPadding);
         bottom.lineTo(width, height-cardPadding);
-        chartCanvas.drawTextOnPath(getActivity().getString(R.string.graph_time), bottom, 0, 0, pen);
+        chartCanvas.drawTextOnPath(context.getString(R.string.graph_time), bottom, 0, 0, pen);
         if (maxTime != 0) {
             Date maxTimeD = new Date(maxTime);
             Date minTimeD = new Date(minTime);
             DateFormat timeFormat
-             = android.text.format.DateFormat.getDateFormat(getActivity());
+             = android.text.format.DateFormat.getDateFormat(context);
             pen.setTextAlign(Paint.Align.LEFT);
             chartCanvas.drawTextOnPath(timeFormat.format(minTimeD), bottom, 0, 0, pen);
             pen.setTextAlign(Paint.Align.RIGHT);

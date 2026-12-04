@@ -10,53 +10,29 @@ That's what Budget is for, and it's easy. You put money into the envelopes at pa
 Managing money is a drag, but it doesn't have to be painful or difficult.
 
 
-Compiling
-=========
+## Android app
 
-TL;DR : Just like every other Android project.
+Budget with Envelopes runs on Android 6.0 and later and targets Android 16.
 
+- Open **Settings → AMOLED mode** to use a pure black background.
+- To remove an envelope, press and hold its card, select **Delete**, and confirm.
+- Use **Settings → Import** or **Export** to open or save budget files through Android's document picker.
 
-Debug
------
+## Build from source
 
-To compile in debug mode, run this the first time:
+Install JDK 17, Android SDK Platform 36, and Android SDK Build-Tools 36.0.0. Set
+`ANDROID_HOME` to your SDK location (or configure the SDK in Android Studio).
 
-    android update project -p .
+```sh
+./gradlew assembleDebug
+./gradlew assembleRelease
+```
 
-And run this every time.
+Find the APKs under `build/outputs/apk/`. The release build is unsigned. Sign it
+using your release key before distributing it. Reuse the same key for updates.
 
-    ant clean
-    ant debug
-
-
-Release
--------
-
-Making a release build is a bit harder, because you need a release key. A howto is available at <https://developer.android.com/tools/publishing/app-signing.html>. Here's an example for generating the key (only do this once):
-
-    android update project -p . # Unless you've already done it, of course.
-    keytool -genkey -keystore budget.keystore -alias budget -keyalg RSA -keysize 2048 -validity 10000
-    echo "key.store=budget.keystore" > ant.properties
-    echo "key.alias=budget" >> ant.properties
-
-And to actually build the program:
-
-    ant clean
-    ant release
-
-
-Within an Android tree
-----------------------
-
-If you want to distribute Budget with a custom Android ROM, you'll want to build it this way. Here's an example `.repo/local_manifest.xml` file:
-
-    <?xml version="1.0" encoding="UTF-8"?>
-    <manifest>
-        <remote fetch="http://github.com/" name="gh" revision="master"/>
-        <project name="notriddle/budget-envelopes" path="packages/apps/budget-envelopes" remote="gh" revision="release"/>
-    </manifest>
-
-This will build Budget, in release mode signed with your platform key. If you want to be able to install your own build of Budget *and* the one from the Play Store or F-Droid, you can define `BUDGET_DEBUG` while building:
-
-    BUDGET_DEBUG=1 mm
-
+Android requires matching signing certificates to install an APK over an existing
+copy. If your existing copy was signed by a different distributor, export your
+transaction CSV before uninstalling that copy, then import it into the new one.
+The CSV carries transaction history by envelope name. It omits envelope colors,
+last-paycheck amounts, and recurrence settings.

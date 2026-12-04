@@ -22,3 +22,10 @@ ant.properties
 .classpath
 .project
 .settings/**
+
+# Gradle output and signing keys
+.gradle/
+build/
+*.jks
+*.keystore
+*.p12

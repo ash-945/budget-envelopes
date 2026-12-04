@@ -18,10 +18,9 @@
 
 package com.notriddle.budget;
 
-import android.app.Activity;
 import android.os.Bundle;
 
-public abstract class LockedActivity extends Activity {
+public abstract class LockedActivity extends BudgetActivity {
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
@@ -30,7 +29,9 @@ public abstract class LockedActivity extends Activity {
 
     @Override public void onResume() {
         super.onResume();
-        check();
+        if (!isFinishing()) {
+            check();
+        }
     }
 
     private void check() {

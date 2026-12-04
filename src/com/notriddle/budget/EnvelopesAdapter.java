@@ -68,6 +68,7 @@ public class EnvelopesAdapter extends CursorAdapter {
         long cents = csr.getLong(csr.getColumnIndexOrThrow("cents"));
         contents.value.setText(EditMoney.toColoredMoney(cntx, cents));
         int color = csr.getInt(csr.getColumnIndexOrThrow("color"));
+        contents.name.setTextColor(Util.envelopeForeground(cntx, color));
         if(sdkVersion < android.os.Build.VERSION_CODES.JELLY_BEAN) {
             contents.name.setBackgroundDrawable(getColorStateDrawable(color));
         } else {

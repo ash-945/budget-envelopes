@@ -21,85 +21,85 @@ package com.notriddle.budget;
 import android.app.Activity;
 import android.app.DialogFragment;
 import android.app.ProgressDialog;
-import android.content.ContentValues;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.content.Loader;
-import android.database.Cursor;
-import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
-import android.os.Environment;
 import android.widget.Toast;
-import com.notriddle.budget.csv.CSVWriter;
-import java.io.FileWriter;
-import java.io.File;
 
 public abstract class FileCreatorFragment extends DialogFragment {
+    private static final int PICK_DOCUMENT = 42;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        setRetainInstance(true);
+    }
+
+    @Override public void onDestroyView() {
+        // Keep the retained document operation when its window is recreated.
+        if (getDialog() != null) {
+            getDialog().setDismissMessage(null);
+        }
+        super.onDestroyView();
+    }
+
     @Override public void onActivityCreated(Bundle state) {
         super.onActivityCreated(state);
-        Uri dest = Uri.fromFile(new File(
-            Environment.getExternalStorageDirectory(),
-            "budget.csv"
-        ));
-        Intent i = new Intent("org.openintents.action.PICK_FILE");
-        i.putExtra("org.openintents.extra.TITLE",
-                   getActivity().getString(getButtonTitle()));
-        i.setData(dest);
-        if (getActivity().getPackageManager()
-                          .queryIntentActivities(i, 0).size() == 0) {
-            act(dest);
-        } else {
-            startActivityForResult(i, 42);
+        if (state == null) {
+            try {
+                startActivityForResult(documentIntent().addCategory(Intent.CATEGORY_OPENABLE),
+                    PICK_DOCUMENT);
+            } catch (ActivityNotFoundException e) {
+                Toast.makeText(getActivity(), R.string.picker_unavailable, Toast.LENGTH_LONG).show();
+                dismiss();
+            }
         }
     }
 
-    @Override public void onActivityResult(int req, int res, Intent data) {
-        if (req == 42) {
-            if (res == Activity.RESULT_OK) {
-                act(data.getData());
-            } else {
-                dismiss();
-            }
+    @Override public void onActivityResult(int request, int result, Intent data) {
+        if (request != PICK_DOCUMENT) {
+            super.onActivityResult(request, result, data);
+            return;
+        }
+        if (result == Activity.RESULT_OK && data != null && data.getData() != null) {
+            act(data.getData());
         } else {
-            super.onActivityResult(req, res, data);
+            dismiss();
         }
     }
 
     private void act(Uri uri) {
-        ProgressDialog prog = (ProgressDialog) getDialog();
-        prog.setMessage(uri.getPath());
-        (new AsyncTask<Uri, Object, Throwable>() {
-            protected Throwable doInBackground(Uri... dests) {
+        Context context = getActivity().getApplicationContext();
+        new AsyncTask<Void, Void, Exception>() {
+            @Override protected Exception doInBackground(Void... ignored) {
                 try {
-                    perform(dests[0]);
+                    perform(context, uri);
                     return null;
-                } catch (Throwable e) {
+                } catch (Exception e) {
                     return e;
                 }
             }
-            protected void onPostExecute(Throwable e) {
-                dismiss();
-                if (e != null) {
-                    Toast.makeText(
-                        getActivity(),
-                        e.toString(),
-                        Toast.LENGTH_LONG
-                    ).show();
+
+            @Override protected void onPostExecute(Exception error) {
+                if (error != null) {
+                    Toast.makeText(context, error.toString(), Toast.LENGTH_LONG).show();
+                }
+                if (isAdded()) {
+                    dismissAllowingStateLoss();
                 }
             }
-        }).execute(uri);
+        }.execute();
     }
 
-    abstract protected void perform(Uri uri) throws Throwable;
-    abstract protected int getButtonTitle();
-    abstract protected int getDialogTitle();
+    protected abstract Intent documentIntent();
+    protected abstract void perform(Context context, Uri uri) throws Exception;
+    protected abstract int getDialogTitle();
 
     @Override public ProgressDialog onCreateDialog(Bundle state) {
-        ProgressDialog retVal = new ProgressDialog(getActivity());
-        retVal.setTitle(getActivity().getString(getDialogTitle()));
-        return retVal;
+        ProgressDialog progress = new ProgressDialog(getActivity());
+        progress.setMessage(getString(getDialogTitle()));
+        return progress;
     }
-};
-
+}

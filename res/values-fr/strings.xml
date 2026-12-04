@@ -12,7 +12,7 @@ Licence GNU ? Like Budget
     <string name="envelopeDetails_balance">Balance</string>
     <string name="newEnvelope_menuItem">Nouvelle enveloppe</string>
     <string name="colorEnvelope_menuItem">Changer la couleur</string>
-    <string name="envelopeName_hint">Nom de l'enveloppe</string>
+    <string name="envelopeName_hint">Nom de l\'enveloppe</string>
     <string name="paycheck_name">Gain</string>
     <string name="paycheck_menuItem">Gain</string>
     <string name="paycheck_spent">Distribué</string>
@@ -34,9 +34,6 @@ Licence GNU ? Like Budget
     <string name="amount_hint">00.00</string>
     <string name="gotIt">&#215;</string>
     <string name="loading">Chargment</string>
-    <string name="showGraph_button">Montrer le  graphe</string>
-    <string name="hideGraph_button">Cacher le graphe</string>
-    <string name="allTransactions_button">Toutes les transactions</string>
     <string name="allTransactions_name">Toutes les transactions</string>
     <string name="export_name">Exportation&#8230;</string>
     <string name="export_settings">Exporter</string>
@@ -54,10 +51,10 @@ Budget est un logiciel libre, vous pouvez le redistribuer et/ou le modifier
 selon les termes de la Licence Publique Générale GNU telle que publiée
 par la Free Software Foundation, version 3 ou ultérieure.\n\n
 
-Ce programme est distribué en espérant qu'il sera utile, 
+Ce programme est distribué en espérant qu\'il sera utile,
 mais SANS GARANTIE AUCUNE; ni implicite ni explicite, 
 y compris les garanties de commercialisations ou 
-d'adaptation dans un but spécifique. Voir la Licence Publique 
+d\'adaptation dans un but spécifique. Voir la Licence Publique
 Générale GNU pour plus de détails.</string>
 
     <string name="pin_name">Déverouiller</string>

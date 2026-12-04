@@ -94,4 +94,11 @@ GNU General Public License for more details.</string>
     <string name="settings_name">Settings</string>
     <string name="pin_notify">Unlocked. Tap to lock.</string>
     <string name="graph_time">Time</string>
+    <string name="delete_envelope">Delete</string>
+    <string name="delete_envelope_message">Delete this envelope and all its transactions?</string>
+    <string name="delete_named_envelope_message">Delete “%1$s” and all its transactions?</string>
+    <string name="amoled_mode">AMOLED mode</string>
+    <string name="amoled_mode_summary">Use a pure black background throughout the app</string>
+    <string name="pin_notification_channel">PIN lock</string>
+    <string name="picker_unavailable">No document picker is available.</string>
 </resources>

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-	<color name="windowBackground">#aaa</color>
-    <color name="cardBackground">#ccc</color>
-	<color name="actionBarBackground">#eee</color>
+	<color name="windowBackground">#F1F2EE</color>
+    <color name="cardBackground">#FFFFFF</color>
+	<color name="actionBarBackground">#FFFFFF</color>
     <color name="focusedBackground">#88336600</color>
     <color name="selectedBackground">#88669900</color>
     <color name="superSelectedBackground">#8899cc00</color>
@@ -12,5 +12,8 @@
     <color name="selectedCardBackground">#ff95b15f</color>
     <color name="superSelectedCardBackground">#ffb0cc5f</color>
     <color name="cardDivider">#ffb7b7b7</color>
+    <color name="foreground">#20231C</color>
+    <color name="accent">#476518</color>
+    <color name="futureForeground">#005D8C</color>
 </resources>
 

@@ -84,8 +84,8 @@ public class LogAdapter extends CursorAdapter {
         long time = csr.getLong(csr.getColumnIndexOrThrow("time"));
         int color = cntx.getResources().getColor(
             time > System.currentTimeMillis()
-            ? android.R.color.holo_blue_dark
-            : android.R.color.black
+            ? R.color.futureForeground
+            : R.color.foreground
         );
         contents.name.setText(csr.getString(
             csr.getColumnIndexOrThrow("description")
@@ -120,7 +120,10 @@ public class LogAdapter extends CursorAdapter {
             } else {
                 contents.envelope.setVisibility(View.VISIBLE);
                 contents.envelope.setText(currentEnvelope);
-                contents.envelope.setBackgroundColor(csr.getInt(csr.getColumnIndexOrThrow("color")));
+                int background = csr.getInt(csr.getColumnIndexOrThrow("color"));
+                contents.envelope.setBackgroundColor(background == 0
+                    ? cntx.getColor(R.color.windowBackground) : background);
+                contents.envelope.setTextColor(Util.envelopeForeground(cntx, background));
             }
         }
     }

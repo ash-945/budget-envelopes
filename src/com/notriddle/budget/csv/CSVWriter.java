@@ -162,6 +162,10 @@ public class CSVWriter {
 
     }
 
+    public boolean checkError() {
+        return pw.checkError();
+    }
+
     /**
      * Flush underlying stream to writer.
      *

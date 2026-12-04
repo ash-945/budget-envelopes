@@ -1,0 +1,14 @@
+<resources>
+    <color name="windowBackground">#000000</color>
+    <color name="cardBackground">#000000</color>
+    <color name="actionBarBackground">#000000</color>
+    <color name="foreground">#F4F4F4</color>
+    <color name="accent">#B8E080</color>
+    <color name="dialogWindowTitle">#B8E080</color>
+    <color name="badForeground">#FF9696</color>
+    <color name="futureForeground">#8CD0FF</color>
+    <color name="focusedCardBackground">#223316</color>
+    <color name="selectedCardBackground">#2C3F1D</color>
+    <color name="superSelectedCardBackground">#384D25</color>
+    <color name="cardDivider">#383838</color>
+</resources>

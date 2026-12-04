@@ -73,6 +73,7 @@ public class SimpleEnvelopesAdapter extends SimpleCursorAdapter {
         Cursor csr = getCursor();
         csr.moveToPosition(pos);
         int color = csr.getInt(csr.getColumnIndexOrThrow("color"));
+        ((TextView) change).setTextColor(Util.envelopeForeground(change.getContext(), color));
         if(sdkVersion < android.os.Build.VERSION_CODES.JELLY_BEAN) {
             change.setBackgroundDrawable(EnvelopesAdapter.getColorStateDrawable(color));
         } else {

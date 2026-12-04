@@ -19,13 +19,14 @@
 package com.notriddle.budget;
 
 import android.app.DialogFragment;
-import android.content.Intent;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.preference.EditTextPreference;
 import android.preference.Preference;
 import android.preference.PreferenceFragment;
 import android.text.InputType;
-import android.view.MenuItem;
 
 public class SettingsFragment extends PreferenceFragment
                                      implements Preference
@@ -38,7 +39,21 @@ public class SettingsFragment extends PreferenceFragment
 
         EditTextPreference pref
          = (EditTextPreference) findPreference("com.notriddle.budget.pin");
-        pref.getEditText().setInputType(InputType.TYPE_CLASS_NUMBER);
+        pref.getEditText().setInputType(InputType.TYPE_CLASS_NUMBER
+            | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        pref.setOnPreferenceChangeListener((preference, value) -> {
+            if (Build.VERSION.SDK_INT >= 33 && !value.toString().isEmpty()
+                && getActivity().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
+            }
+            return true;
+        });
+        findPreference(BudgetActivity.AMOLED_PREFERENCE).setOnPreferenceChangeListener(
+            (preference, value) -> {
+                getView().post(() -> getActivity().recreate());
+                return true;
+            });
 
         Preference p = findPreference("com.notriddle.budget.export");
         p.setOnPreferenceClickListener(this);
