@@ -176,11 +176,11 @@ public class EnvelopesFragment extends Fragment
             total += data.getLong(cents);
         }
         mTotal.setText(EditMoney.toColoredMoney(getActivity(), total));
-        mEnvelopes.swapCursor(data);
+        mEnvelopes.changeCursor(data);
     }
 
     @Override public void onLoaderReset(Loader<Cursor> ldr) {
-        mEnvelopes.swapCursor(null);
+        mEnvelopes.changeCursor(null);
     }
 
     @Override public void onItemClick(AdapterView<?> a, View v, int pos, long id) {

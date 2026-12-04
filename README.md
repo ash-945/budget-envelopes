@@ -31,8 +31,16 @@ Install JDK 17, Android SDK Platform 36, and Android SDK Build-Tools 36.0.0. Set
 Find the APKs under `build/outputs/apk/`. The release build is unsigned. Sign it
 using your release key before distributing it. Reuse the same key for updates.
 
-Android requires matching signing certificates to install an APK over an existing
-copy. If your existing copy was signed by a different distributor, export your
-transaction CSV before uninstalling that copy, then import it into the new one.
-The CSV carries transaction history by envelope name. It omits envelope colors,
-last-paycheck amounts, and recurrence settings.
+### Install alongside an existing copy
+
+The release includes a **side-by-side APK** with its own app ID. Use it if you
+already have Budget installed and want to keep that copy and its data. The new
+app appears as **Budget Envelopes**. Export a transaction CSV from your old copy
+and import it into the new one to bring over your transaction history.
+
+Use the standard APK for an in-place update if your installed copy uses the
+same signing certificate. To build the side-by-side APK from source, run
+`./gradlew assembleRelease -PsideBySide`.
+
+The CSV carries transaction history by envelope name. It omits envelope
+colors, last-paycheck amounts, and recurrence settings.
