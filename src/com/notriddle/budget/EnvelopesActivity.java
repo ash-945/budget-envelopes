@@ -24,13 +24,13 @@ import android.app.Fragment;
 import android.app.FragmentManager;
 import android.app.FragmentTransaction;
 import android.content.Intent;
-import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
+import android.util.TypedValue;
 import androidx.activity.OnBackPressedCallback;
 import androidx.drawerlayout.widget.DrawerLayout;
 import android.view.Menu;
@@ -38,6 +38,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ListView;
+import android.widget.TextView;
 
 public class EnvelopesActivity extends LockedActivity
                                implements OkFragment.OnDismissListener,
@@ -131,17 +132,34 @@ public class EnvelopesActivity extends LockedActivity
         getActionBar().setDisplayHomeAsUpEnabled(true);
     }
 
+    private int actionBarForeground() {
+        int background = mDrawerLayout.isDrawerOpen(mNavDrawer)
+            ? getColor(R.color.actionBarBackground) : mColor;
+        return background == getColor(R.color.actionBarBackground)
+            ? getColor(R.color.foreground) : Util.envelopeForeground(this, background);
+    }
+
     private void updateHomeIndicator() {
         ActionBar bar = getActionBar();
+        Drawable icon;
         if (mDrawerIndicatorEnabled) {
-            Drawable icon = getDrawable(R.drawable.ic_drawer).mutate();
-            icon.setTint(getColor(R.color.foreground));
-            bar.setHomeAsUpIndicator(icon);
+            icon = getDrawable(R.drawable.ic_drawer);
             bar.setHomeActionContentDescription(mDrawerLayout.isDrawerOpen(mNavDrawer)
                 ? R.string.drawerClose_button : R.string.drawerOpen_button);
         } else {
-            bar.setHomeAsUpIndicator(0);
+            TypedValue themeIcon = new TypedValue();
+            bar.getThemedContext().getTheme().resolveAttribute(
+                android.R.attr.homeAsUpIndicator, themeIcon, true);
+            icon = themeIcon.resourceId != 0
+                ? bar.getThemedContext().getDrawable(themeIcon.resourceId) : null;
             bar.setHomeActionContentDescription(0);
+        }
+        if (icon != null) {
+            icon = icon.mutate();
+            icon.setTint(actionBarForeground());
+            bar.setHomeAsUpIndicator(icon);
+        } else {
+            bar.setHomeAsUpIndicator(0);
         }
     }
 
@@ -174,7 +192,7 @@ public class EnvelopesActivity extends LockedActivity
             MenuItem item = menu.getItem(i);
             item.setVisible(!drawerOpen);
             if (item.getIcon() != null) {
-                item.getIcon().mutate().setTint(getColor(R.color.foreground));
+                item.getIcon().mutate().setTint(actionBarForeground());
             }
         }
         return super.onPrepareOptionsMenu(menu);
@@ -253,19 +271,12 @@ public class EnvelopesActivity extends LockedActivity
                 }
             }
             mDrawerIndicatorEnabled = isTopLevel;
-            updateHomeIndicator();
         } else {
             throw new Error("Top-level fragment must be a TitleFragment");
         }
         if (frag instanceof DialogFragment) {
             DialogFragment dFrag = (DialogFragment)frag;
             dFrag.setShowsDialog(false);
-        }
-        if (frag instanceof ColorFragment) {
-            ColorFragment cFrag = (ColorFragment)frag;
-            onColorChange(cFrag.getColor());
-        } else {
-            onColorChange(0);
         }
         if (frag instanceof CustomActionBarFragment) {
             CustomActionBarFragment cFrag = (CustomActionBarFragment)frag;
@@ -279,13 +290,21 @@ public class EnvelopesActivity extends LockedActivity
             ab.setDisplayShowCustomEnabled(false);
             ab.setCustomView(null);
         }
+        onColorChange(frag instanceof ColorFragment ? ((ColorFragment) frag).getColor() : 0);
     }
 
     @Override public void onColorChange(int color) {
-        int nightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        mColor = color == 0 || nightMode == Configuration.UI_MODE_NIGHT_YES
-            ? getColor(R.color.actionBarBackground) : color;
-        mActionBarColor.setColor(mColor);
+        int background = getColor(R.color.actionBarBackground);
+        mColor = color == 0 ? background : color;
+        mActionBarColor.setColor(mDrawerLayout.isDrawerOpen(mNavDrawer) ? background : mColor);
+        if (mCustomActionBarView instanceof TextView) {
+            TextView title = (TextView) mCustomActionBarView;
+            int foreground = Util.envelopeForeground(this, color);
+            title.setTextColor(foreground);
+            title.setHintTextColor(foreground);
+        }
+        updateHomeIndicator();
+        invalidateOptionsMenu();
     }
 
     @Override public boolean onOptionsItemSelected(MenuItem item) {

@@ -22,6 +22,8 @@ package com.notriddle.budget;
 
 import android.content.Context;
 import android.util.AttributeSet;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.widget.GridView;
 
 public class TACGridView extends GridView {
@@ -49,6 +51,35 @@ public class TACGridView extends GridView {
 
     public void setExpanded(boolean expanded) {
         this.expanded = expanded;
+    }
+
+    private float touchStartX;
+    private float touchStartY;
+    private boolean horizontalSwipe;
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            touchStartX = event.getX();
+            touchStartY = event.getY();
+            horizontalSwipe = false;
+        } else if (horizontalSwipe) {
+            return true;
+        } else if (event.getActionMasked() == MotionEvent.ACTION_MOVE) {
+            float horizontal = Math.abs(event.getX() - touchStartX);
+            float vertical = Math.abs(event.getY() - touchStartY);
+            if (horizontal > ViewConfiguration.get(getContext()).getScaledTouchSlop()
+                    && horizontal > vertical) {
+                // GridView tracks vertical motion. Cancel its pending tap on a horizontal swipe.
+                horizontalSwipe = true;
+                MotionEvent cancel = MotionEvent.obtain(event);
+                cancel.setAction(MotionEvent.ACTION_CANCEL);
+                super.onTouchEvent(cancel);
+                cancel.recycle();
+                return true;
+            }
+        }
+        return super.onTouchEvent(event);
     }
 
     @Override
