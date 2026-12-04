@@ -22,11 +22,13 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DialogFragment;
 import android.app.Fragment;
+import android.app.FragmentManager;
 import android.app.LoaderManager.LoaderCallbacks;
 import android.content.ContentValues;
 import android.content.Loader;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -51,6 +53,7 @@ public class EnvelopesFragment extends Fragment
     View mTotalContainer;
     View mTotalLabel;
     MonitorScrollView mScroll;
+    private TransferDragLayout transferLayout;
 
     public EnvelopesFragment() {
         setHasOptionsMenu(true);
@@ -58,9 +61,10 @@ public class EnvelopesFragment extends Fragment
 
     @Override public View onCreateView(LayoutInflater inflater, ViewGroup cont,
                                        Bundle state) {
-        View retVal = inflater.inflate(R.layout.envelopesactivity, cont, false);
+        transferLayout = (TransferDragLayout) inflater.inflate(R.layout.envelopesactivity, cont, false);
+        View retVal = transferLayout;
         mGrid = (GridView) retVal.findViewById(R.id.grid);
-        mEnvelopes = new EnvelopesAdapter(getActivity(), null);
+        mEnvelopes = new EnvelopesAdapter(getActivity(), null, this::showTransfer);
         mGrid.setAdapter(mEnvelopes);
         mGrid.setOnItemClickListener(this);
         mGrid.setOnItemLongClickListener(this);
@@ -69,8 +73,32 @@ public class EnvelopesFragment extends Fragment
         mTotalLabel = mTotalContainer.findViewById(R.id.name);
         mScroll = (MonitorScrollView) retVal.findViewById(R.id.scroll);
         mScroll.setOnScrollListener(this);
+        transferLayout.setup(mScroll, mGrid, this::showTransfer);
         getLoaderManager().initLoader(0, null, this);
         return retVal;
+    }
+
+    @Override public void onPause() {
+        if (transferLayout != null) {
+            transferLayout.cancelTransfer();
+        }
+        super.onPause();
+    }
+
+    @Override public void onDestroyView() {
+        transferLayout = null;
+        super.onDestroyView();
+    }
+
+    private void showTransfer(long source, long destination) {
+        if (!isResumed()) {
+            return;
+        }
+        FragmentManager manager = getFragmentManager();
+        if ((Build.VERSION.SDK_INT < 26 || !manager.isStateSaved())
+                && manager.findFragmentByTag("dialog") == null) {
+            TransferFragment.newInstance(source, destination).show(manager, "dialog");
+        }
     }
 
     @Override public void onCreate(Bundle state) {
@@ -222,8 +250,7 @@ public class EnvelopesFragment extends Fragment
                 openEnvelope((int)id);
                 return true;
             case R.id.transfer_menuItem:
-                DialogFragment f = TransferFragment.newInstance();
-                f.show(getFragmentManager(), "dialog");
+                showTransfer(AdapterView.INVALID_ROW_ID, AdapterView.INVALID_ROW_ID);
                 return true;
             case R.id.paycheck_menuItem:
                 ((EnvelopesActivity)getActivity()).switchFragment(

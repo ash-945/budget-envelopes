@@ -18,30 +18,20 @@
 
 package com.notriddle.budget;
 
-import android.app.Activity;
-import android.app.AlertDialog;
-import android.app.DialogFragment;
-import android.app.LoaderManager;
 import android.app.LoaderManager.LoaderCallbacks;
-import android.content.ContentValues;
-import android.content.DialogInterface;
-import android.content.Intent;
 import android.content.Loader;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
-import android.util.SparseArray;
-import android.util.SparseIntArray;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.EditText;
 import android.widget.Spinner;
-import android.widget.TextView;
+import android.widget.Toast;
 
 public class TransferFragment extends OkFragment
                               implements LoaderCallbacks<Cursor>,
@@ -51,16 +41,37 @@ public class TransferFragment extends OkFragment
     EditMoney mAmount;
     Spinner mFrom;
     Spinner mTo;
-    SparseArray mCurrentCents;
+    private static final String SOURCE = "sourceEnvelope";
+    private static final String DESTINATION = "destinationEnvelope";
+    private long initialSource;
+    private long initialDestination;
 
-    public static TransferFragment newInstance() {
-        return new TransferFragment();
+    public static TransferFragment newInstance(long source, long destination) {
+        TransferFragment fragment = new TransferFragment();
+        Bundle args = new Bundle();
+        args.putLong(SOURCE, source);
+        args.putLong(DESTINATION, destination);
+        fragment.setArguments(args);
+        return fragment;
     }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-
+        Bundle selection = state == null ? getArguments() : state;
+        initialSource = selection.getLong(SOURCE, AdapterView.INVALID_ROW_ID);
+        initialDestination = selection.getLong(DESTINATION, AdapterView.INVALID_ROW_ID);
         getLoaderManager().initLoader(0, null, this);
+    }
+
+    @Override public void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putLong(SOURCE, selectedId(mFrom, initialSource));
+        state.putLong(DESTINATION, selectedId(mTo, initialDestination));
+    }
+
+    private static long selectedId(Spinner spinner, long fallback) {
+        return spinner != null && spinner.getSelectedItemPosition() != AdapterView.INVALID_POSITION
+            ? spinner.getSelectedItemId() : fallback;
     }
 
     @Override public void onActivityCreated(Bundle state) {
@@ -82,9 +93,10 @@ public class TransferFragment extends OkFragment
     }
 
     @Override public boolean isOk() {
-        return mAmount != null && mCurrentCents != null
-               && mAmount.getCents() != 0
-               && mFrom.getSelectedItemPosition() != mTo.getSelectedItemPosition();
+        return mAmount != null && mAmount.getCents() != 0
+            && mFrom.getSelectedItemPosition() != AdapterView.INVALID_POSITION
+            && mTo.getSelectedItemPosition() != AdapterView.INVALID_POSITION
+            && mFrom.getSelectedItemId() != mTo.getSelectedItemId();
     }
 
     @Override public void beforeTextChanged(CharSequence s, int start,
@@ -121,26 +133,44 @@ public class TransferFragment extends OkFragment
     }
 
     @Override public void onLoadFinished(Loader<Cursor> ldr, Cursor data) {
-        int l = data.getCount();
-        mCurrentCents = new SparseArray(l);
-        data.moveToFirst();
-        for (int i = 0; i != l; ++i) {
-            mCurrentCents.put(data.getInt(data.getColumnIndexOrThrow("_id")),
-                              data.getLong(data.getColumnIndexOrThrow("cents")));
-            data.moveToNext();
+        long source = selectedId(mFrom, initialSource);
+        long destination = selectedId(mTo, initialDestination);
+        int sourcePosition = positionFor(data, source);
+        int destinationPosition = positionFor(data, destination);
+        if (sourcePosition == AdapterView.INVALID_POSITION
+                || destinationPosition == AdapterView.INVALID_POSITION) {
+            Toast.makeText(getActivity(), R.string.transfer_envelope_unavailable, Toast.LENGTH_SHORT).show();
+            dismiss();
+            return;
         }
-        SimpleEnvelopesAdapter a = new SimpleEnvelopesAdapter(
-            getActivity(),
-            data,
-            R.layout.dropdown_nothing
-        );
-        mFrom.setAdapter(a);
-        mTo.setAdapter(a);
+        SimpleEnvelopesAdapter adapter = new SimpleEnvelopesAdapter(
+            getActivity(), data, R.layout.dropdown_nothing);
+        mFrom.setAdapter(adapter);
+        mTo.setAdapter(adapter);
+        mFrom.setSelection(sourcePosition);
+        mTo.setSelection(destinationPosition);
         refreshOkButton();
     }
 
-    @Override public void onLoaderReset(Loader<Cursor> ldr) {
-        dismiss();
+    private static int positionFor(Cursor data, long id) {
+        if (id == AdapterView.INVALID_ROW_ID) {
+            return 0;
+        }
+        int idColumn = data.getColumnIndexOrThrow("_id");
+        data.moveToPosition(-1);
+        while (data.moveToNext()) {
+            if (data.getLong(idColumn) == id) {
+                return data.getPosition();
+            }
+        }
+        return AdapterView.INVALID_POSITION;
+    }
+
+    @Override public void onLoaderReset(Loader<Cursor> loader) {
+        if (mFrom != null) {
+            mFrom.setAdapter(null);
+            mTo.setAdapter(null);
+        }
     }
 
     @Override public String getTitle() {
@@ -152,19 +182,25 @@ public class TransferFragment extends OkFragment
         int toId = (int) mTo.getSelectedItemId();
         long transferCents = mAmount.getCents();
         String description = mDescription.getText().toString();
-        SQLiteDatabase db = (new EnvelopesOpenHelper(getActivity()))
-                            .getWritableDatabase();
-        db.beginTransaction();
-        try {
-	        EnvelopesOpenHelper.deposite(db, fromId, -1*transferCents, description, null);
-            EnvelopesOpenHelper.deposite(db, toId, transferCents, description, null);
-            db.setTransactionSuccessful();
-            getActivity()
-            .getContentResolver().notifyChange(EnvelopesOpenHelper.URI, null);
-        } finally {
-            db.endTransaction();
-            db.close();
+        try (SQLiteDatabase db = new EnvelopesOpenHelper(getActivity()).getWritableDatabase()) {
+            db.beginTransaction();
+            try {
+                try (Cursor accounts = db.query("envelopes", new String[] {"_id"},
+                        "_id IN (?, ?)", new String[] {Integer.toString(fromId), Integer.toString(toId)},
+                        null, null, null)) {
+                    if (accounts.getCount() != 2) {
+                        Toast.makeText(getActivity(), R.string.transfer_envelope_unavailable,
+                            Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                }
+                EnvelopesOpenHelper.deposite(db, fromId, -transferCents, description, null);
+                EnvelopesOpenHelper.deposite(db, toId, transferCents, description, null);
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
         }
+        getActivity().getContentResolver().notifyChange(EnvelopesOpenHelper.URI, null);
     }
-};
-
+}

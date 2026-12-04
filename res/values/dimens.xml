@@ -11,6 +11,6 @@
     <dimen name="graphHeight">256dp</dimen>
     <dimen name="graphStroke">4dp</dimen>
     <dimen name="envelopeColorDot">12dp</dimen>
-    <dimen name="envelopeColorStripe">4dp</dimen>
+    <dimen name="envelopeColorStripe">8dp</dimen>
 </resources>
 

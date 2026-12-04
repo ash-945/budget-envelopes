@@ -26,32 +26,44 @@ import android.graphics.drawable.StateListDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
 import android.widget.CursorAdapter;
 import android.widget.TextView;
 
 public class EnvelopesAdapter extends CursorAdapter {
     LayoutInflater mInflater;
+    private final TransferDragLayout.Listener transferListener;
 
-    public EnvelopesAdapter(Context cntx, Cursor csr) {
+    public EnvelopesAdapter(Context cntx, Cursor csr, TransferDragLayout.Listener transferListener) {
         super(cntx, csr, 0);
         mInflater = LayoutInflater.from(cntx);
+        this.transferListener = transferListener;
     }
 
     private static class CardContents {
         final TextView name;
         final TextView value;
         final View colorStripe;
+        final View transferHandle;
 
         CardContents(View view) {
             name = view.findViewById(R.id.name);
             value = view.findViewById(R.id.value);
             colorStripe = view.findViewById(R.id.envelope_color_stripe);
+            transferHandle = view.findViewById(R.id.transfer_handle);
         }
     }
 
     @Override public void bindView(View view, Context context, Cursor cursor) {
         CardContents contents = (CardContents) view.getTag();
-        contents.name.setText(cursor.getString(cursor.getColumnIndexOrThrow("name")));
+        String name = cursor.getString(cursor.getColumnIndexOrThrow("name"));
+        contents.name.setText(name);
+        long id = cursor.getLong(cursor.getColumnIndexOrThrow("_id"));
+        contents.transferHandle.setContentDescription(name == null || name.isEmpty()
+            ? context.getString(R.string.transfer_from_envelope)
+            : context.getString(R.string.transfer_from_named_envelope, name));
+        contents.transferHandle.setOnClickListener(
+            handle -> transferListener.onTransfer(id, AdapterView.INVALID_ROW_ID));
         long cents = cursor.getLong(cursor.getColumnIndexOrThrow("cents"));
         contents.value.setText(EditMoney.toColoredMoney(context, cents));
         int color = cursor.getInt(cursor.getColumnIndexOrThrow("color"));
