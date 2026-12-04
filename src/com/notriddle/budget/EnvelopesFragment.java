@@ -96,8 +96,19 @@ public class EnvelopesFragment extends Fragment
         Cursor envelope = (Cursor) parent.getItemAtPosition(position);
         String name = envelope.getString(envelope.getColumnIndexOrThrow("name"));
         PopupMenu menu = new PopupMenu(getActivity(), view);
-        menu.getMenu().add(R.string.delete_envelope);
-        menu.setOnMenuItemClickListener(item -> {
+        menu.getMenu().add(R.string.move_envelope_up)
+            .setEnabled(position > 0)
+            .setOnMenuItemClickListener(item -> {
+                EnvelopesOpenHelper.moveHomeEnvelope(getActivity(), id, -1);
+                return true;
+            });
+        menu.getMenu().add(R.string.move_envelope_down)
+            .setEnabled(position < parent.getCount() - 1)
+            .setOnMenuItemClickListener(item -> {
+                EnvelopesOpenHelper.moveHomeEnvelope(getActivity(), id, 1);
+                return true;
+            });
+        menu.getMenu().add(R.string.delete_envelope).setOnMenuItemClickListener(item -> {
             DeleteEnvelopeDialog.newInstance(id, name)
                 .show(getFragmentManager(), "delete-envelope");
             return true;
@@ -162,7 +173,7 @@ public class EnvelopesFragment extends Fragment
             null,
             null,
             null,
-            "name"
+            EnvelopesOpenHelper.HOME_ORDER
         );
         retVal.setNotificationUri(EnvelopesOpenHelper.URI);
         return retVal;

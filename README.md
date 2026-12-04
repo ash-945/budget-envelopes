@@ -15,6 +15,7 @@ Managing money is a drag, but it doesn't have to be painful or difficult.
 Budget with Envelopes runs on Android 6.0 and later and targets Android 16.
 
 - Open **Settings → AMOLED mode** to use a pure black background.
+- Press and hold an envelope and choose **Move up** or **Move down** to change its position.
 - To remove an envelope, press and hold its card, select **Delete**, and confirm.
 - Use **Settings → Import** or **Export** to open or save budget files through Android's document picker.
 

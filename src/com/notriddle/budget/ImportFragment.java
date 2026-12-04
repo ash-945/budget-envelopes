@@ -102,8 +102,8 @@ public class ImportFragment extends FileCreatorFragment {
                 db.execSQL("DELETE FROM log");
                 db.execSQL("DELETE FROM envelopes");
                 db.execSQL("INSERT INTO envelopes (_id, name, cents, projectedCents, "
-                    + "lastPaycheckCents, color) SELECT _id, name, cents, projectedCents, "
-                    + "lastPaycheckCents, color FROM backup.envelopes");
+                    + "lastPaycheckCents, color, displayOrder) SELECT _id, name, cents, projectedCents, "
+                    + "lastPaycheckCents, color, displayOrder FROM backup.envelopes");
                 db.execSQL("INSERT INTO log (_id, envelope, time, description, cents, repeat) "
                     + "SELECT _id, envelope, time, description, cents, repeat FROM backup.log");
                 EnvelopesOpenHelper.playLog(db);

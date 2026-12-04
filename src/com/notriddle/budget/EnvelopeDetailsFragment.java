@@ -29,6 +29,7 @@ import android.content.Loader;
 import android.database.Cursor;
 import android.database.DataSetObserver;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
@@ -57,7 +58,6 @@ public class EnvelopeDetailsFragment extends Fragment
                                                 DeleteAdapter.Deleter,
                                                 AdapterView.OnItemClickListener,
                                                 TitleFragment,
-                                                ColorFragment,
                                                 CustomActionBarFragment {
     EditTextDefaultFocus mName;
     int mId;
@@ -88,6 +88,8 @@ public class EnvelopeDetailsFragment extends Fragment
             ActionBar.LayoutParams.WRAP_CONTENT
         ));
         mName.setSingleLine(true);
+        mName.setCompoundDrawablePadding(getResources().getDimensionPixelSize(R.dimen.cardPadding));
+        updateColorDot();
 
         mName.addTextChangedListener(this);
 
@@ -288,10 +290,8 @@ public class EnvelopeDetailsFragment extends Fragment
                 }
             }
             mColor = data.getInt(data.getColumnIndexOrThrow("color"));
-            notifyColor();
+            updateColorDot();
 
-            if (getActivity() instanceof OnColorChangeListener) {
-            }
             if (mNavAdapter != null) {
                 mNavAdapter.changeCursor(data);
                 if (mNavView != null) {
@@ -463,7 +463,7 @@ public class EnvelopeDetailsFragment extends Fragment
         } else {
             mColor = 0;
         }
-        notifyColor();
+        updateColorDot();
         ContentValues values = new ContentValues();
         values.put("color", mColor);
         needDatabase().update("envelopes", values, "_id = ?", new String[] {Integer.toString(mId)});
@@ -499,15 +499,16 @@ public class EnvelopeDetailsFragment extends Fragment
         getActivity().getContentResolver().notifyChange(EnvelopesOpenHelper.URI, null);
     }
 
-    private void notifyColor() {
-        if (getActivity() instanceof OnColorChangeListener) {
-            OnColorChangeListener l = (OnColorChangeListener) getActivity();
-            l.onColorChange(mColor);
+    private void updateColorDot() {
+        GradientDrawable dot = null;
+        if (mColor != 0) {
+            int size = getResources().getDimensionPixelSize(R.dimen.envelopeColorDot);
+            dot = new GradientDrawable();
+            dot.setShape(GradientDrawable.OVAL);
+            dot.setColor(mColor);
+            dot.setBounds(0, 0, size, size);
         }
-    }
-
-    @Override public int getColor() {
-        return mColor;
+        mName.setCompoundDrawablesRelative(dot, null, null, null);
     }
 
     @Override public String getTitle() {

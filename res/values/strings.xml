@@ -102,4 +102,6 @@ GNU General Public License for more details.</string>
     <string name="pin_notification_channel">PIN lock</string>
     <string name="picker_unavailable">No document picker is available.</string>
     <string name="fork_app_name">Budget Envelopes</string>
+    <string name="move_envelope_up">Move up</string>
+    <string name="move_envelope_down">Move down</string>
 </resources>

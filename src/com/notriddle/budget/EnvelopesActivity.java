@@ -24,7 +24,6 @@ import android.app.Fragment;
 import android.app.FragmentManager;
 import android.app.FragmentTransaction;
 import android.content.Intent;
-import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
@@ -38,20 +37,16 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ListView;
-import android.widget.TextView;
 
 public class EnvelopesActivity extends LockedActivity
                                implements OkFragment.OnDismissListener,
-                                          ListView.OnItemClickListener,
-                                          ColorFragment.OnColorChangeListener {
+                                          ListView.OnItemClickListener {
 
     ListView mNavDrawer;
     NavAdapter mNavAdapter;
     DrawerLayout mDrawerLayout;
     boolean mDrawerIndicatorEnabled;
-    ColorDrawable mActionBarColor;
     View mCustomActionBarView;
-    int mColor;
     private final OnBackPressedCallback budgetBack = new OnBackPressedCallback(false) {
         @Override public void handleOnBackPressed() {
             navigateBack();
@@ -61,7 +56,7 @@ public class EnvelopesActivity extends LockedActivity
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity);
-        setupActionBarBackground();
+        getActionBar().setBackgroundDrawable(new ColorDrawable(getColor(R.color.actionBarBackground)));
         setupDrawer();
         getOnBackPressedDispatcher().addCallback(this, budgetBack);
 
@@ -79,12 +74,6 @@ public class EnvelopesActivity extends LockedActivity
                 getFragmentManager().findFragmentById(R.id.content_frame)
             );
         }
-    }
-
-    private void setupActionBarBackground() {
-        mColor = getColor(R.color.actionBarBackground);
-        mActionBarColor = new ColorDrawable(mColor);
-        getActionBar().setBackgroundDrawable(mActionBarColor);
     }
 
     private void setupDrawer() {
@@ -106,16 +95,6 @@ public class EnvelopesActivity extends LockedActivity
                     ab.setDisplayShowCustomEnabled(true);
                 }
             }
-            @Override public void onDrawerSlide(View v, float off) {
-                int allIn = mColor;
-                int allOut = getColor(R.color.actionBarBackground);
-                int result = Color.rgb(
-                    (int)(Color.red(allIn)*(1-off) + Color.red(allOut)*off),
-                    (int)(Color.green(allIn)*(1-off) + Color.green(allOut)*off),
-                    (int)(Color.blue(allIn)*(1-off) + Color.blue(allOut)*off)
-                );
-                mActionBarColor.setColor(result);
-            }
             @Override public void onDrawerOpened(View v) {
                 ActionBar ab = getActionBar();
                 ab.setTitle(getString(R.string.app_name));
@@ -130,13 +109,6 @@ public class EnvelopesActivity extends LockedActivity
             }
         });
         getActionBar().setDisplayHomeAsUpEnabled(true);
-    }
-
-    private int actionBarForeground() {
-        int background = mDrawerLayout.isDrawerOpen(mNavDrawer)
-            ? getColor(R.color.actionBarBackground) : mColor;
-        return background == getColor(R.color.actionBarBackground)
-            ? getColor(R.color.foreground) : Util.envelopeForeground(this, background);
     }
 
     private void updateHomeIndicator() {
@@ -156,7 +128,7 @@ public class EnvelopesActivity extends LockedActivity
         }
         if (icon != null) {
             icon = icon.mutate();
-            icon.setTint(actionBarForeground());
+            icon.setTint(getColor(R.color.foreground));
             bar.setHomeAsUpIndicator(icon);
         } else {
             bar.setHomeAsUpIndicator(0);
@@ -192,7 +164,7 @@ public class EnvelopesActivity extends LockedActivity
             MenuItem item = menu.getItem(i);
             item.setVisible(!drawerOpen);
             if (item.getIcon() != null) {
-                item.getIcon().mutate().setTint(actionBarForeground());
+                item.getIcon().mutate().setTint(getColor(R.color.foreground));
             }
         }
         return super.onPrepareOptionsMenu(menu);
@@ -290,21 +262,7 @@ public class EnvelopesActivity extends LockedActivity
             ab.setDisplayShowCustomEnabled(false);
             ab.setCustomView(null);
         }
-        onColorChange(frag instanceof ColorFragment ? ((ColorFragment) frag).getColor() : 0);
-    }
-
-    @Override public void onColorChange(int color) {
-        int background = getColor(R.color.actionBarBackground);
-        mColor = color == 0 ? background : color;
-        mActionBarColor.setColor(mDrawerLayout.isDrawerOpen(mNavDrawer) ? background : mColor);
-        if (mCustomActionBarView instanceof TextView) {
-            TextView title = (TextView) mCustomActionBarView;
-            int foreground = Util.envelopeForeground(this, color);
-            title.setTextColor(foreground);
-            title.setHintTextColor(foreground);
-        }
         updateHomeIndicator();
-        invalidateOptionsMenu();
     }
 
     @Override public boolean onOptionsItemSelected(MenuItem item) {

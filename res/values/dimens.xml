@@ -10,5 +10,6 @@
     <dimen name="tabletBool">0dp</dimen>
     <dimen name="graphHeight">256dp</dimen>
     <dimen name="graphStroke">4dp</dimen>
+    <dimen name="envelopeColorDot">12dp</dimen>
 </resources>
 

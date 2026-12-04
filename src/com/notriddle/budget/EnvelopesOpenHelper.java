@@ -24,11 +24,15 @@ import android.database.Cursor;
 import android.database.sqlite.*;
 import android.net.Uri;
 import android.util.SparseArray;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.GregorianCalendar;
+import java.util.List;
 
 public class EnvelopesOpenHelper extends SQLiteOpenHelper {
     static final String DB_NAME = "envelopes.db";
-    static final int DB_VERSION = 7;
+    static final int DB_VERSION = 8;
+    static final String HOME_ORDER = "displayOrder IS NULL, displayOrder, name, _id";
     public static final Uri URI = Uri.parse("content://" + BuildConfig.APPLICATION_ID + ".envelopes/envelopes");
 
     Context mCntx;
@@ -41,7 +45,7 @@ public class EnvelopesOpenHelper extends SQLiteOpenHelper {
         mCntx = cntx;
     }
     @Override public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE 'envelopes' ( '_id' INTEGER PRIMARY KEY, 'name' TEXT, 'cents' INTEGER, 'projectedCents' INTEGER, 'lastPaycheckCents' INTEGER, 'color' INTEGER );");
+        db.execSQL("CREATE TABLE 'envelopes' ( '_id' INTEGER PRIMARY KEY, 'name' TEXT, 'cents' INTEGER, 'projectedCents' INTEGER, 'lastPaycheckCents' INTEGER, 'color' INTEGER, 'displayOrder' INTEGER );");
         ContentValues values = new ContentValues();
         values.put("name", mCntx.getString(R.string.default_envelope_1));
         values.put("cents", 0);
@@ -79,9 +83,43 @@ public class EnvelopesOpenHelper extends SQLiteOpenHelper {
         } else if (oldVer == 5) {
             db.execSQL("UPDATE envelopes SET color = 0 WHERE color = ?", new String[] {Integer.toString(0xFFEEEEEE)});
         }
-        if (oldVer < 7){
+        if (oldVer < 7) {
             db.execSQL("ALTER TABLE 'log' ADD COLUMN 'repeat' STRING");
-        } 
+        }
+        if (oldVer < 8) {
+            db.execSQL("ALTER TABLE envelopes ADD COLUMN displayOrder INTEGER");
+        }
+    }
+
+    static void moveHomeEnvelope(Context context, long id, int offset) {
+        try (SQLiteDatabase db = new EnvelopesOpenHelper(context).getWritableDatabase()) {
+            db.beginTransaction();
+            try {
+                List<Long> ids = new ArrayList<>();
+                try (Cursor rows = db.query("envelopes", new String[] {"_id"},
+                        null, null, null, null, HOME_ORDER)) {
+                    while (rows.moveToNext()) {
+                        ids.add(rows.getLong(0));
+                    }
+                }
+                int current = ids.indexOf(id);
+                int destination = current + offset;
+                if (current == -1 || destination < 0 || destination >= ids.size()) {
+                    return;
+                }
+                Collections.swap(ids, current, destination);
+                ContentValues values = new ContentValues();
+                for (int position = 0; position < ids.size(); position++) {
+                    values.put("displayOrder", position);
+                    db.update("envelopes", values, "_id = ?",
+                        new String[] {Long.toString(ids.get(position))});
+                }
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
+        }
+        context.getContentResolver().notifyChange(URI, null);
     }
 
     public static void deposite(SQLiteDatabase db, int envelope, long cents,
