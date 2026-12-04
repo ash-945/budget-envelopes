@@ -35,6 +35,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import androidx.core.graphics.ColorUtils;
 import java.text.DateFormat;
 import java.util.Date;
 
@@ -140,40 +141,63 @@ public class GraphFragment extends Fragment
         );
         Canvas chartCanvas = new Canvas(chart);
         chartCanvas.drawColor(Color.TRANSPARENT);
-        Paint pen = new Paint();
-        pen.setColor(context.getColor(R.color.foreground));
+        int foreground = context.getColor(R.color.foreground);
+        int graphBackground = context.getColor(R.color.cardBackground);
+        Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
+        pen.setColor(foreground);
         pen.setTextAlign(Paint.Align.CENTER);
         pen.setTextSize(textSize);
-        Paint brush = new Paint();
+        Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
         brush.setDither(true);
         brush.setHinting(Paint.HINTING_ON);
         brush.setStyle(Paint.Style.STROKE);
         float stroke = context.getResources().getDimension(R.dimen.graphStroke);
         brush.setStrokeWidth(stroke);
+        float plotLeft = textSize + stroke;
+        float plotTop = stroke;
+        float plotRight = width - stroke;
+        float plotBottom = height - textSize - cardPadding - stroke;
+        float plotWidth = plotRight - plotLeft;
+        float plotHeight = plotBottom - plotTop;
+        if (plotWidth > 0 && plotHeight > 0) {
+            Paint axis = new Paint(Paint.ANTI_ALIAS_FLAG);
+            axis.setColor(context.getColor(R.color.graphAxis));
+            axis.setStrokeWidth(context.getResources().getDisplayMetrics().density);
+            chartCanvas.drawLine(plotLeft, plotTop, plotLeft, plotBottom, axis);
+            chartCanvas.drawLine(plotLeft, plotBottom, plotRight, plotBottom, axis);
+        }
+
         int currentEnvelope = -1;
         Path currentPath = null;
-        float usableHeight = height-(2*stroke)-textSize-cardPadding;
-        float usableWidth = width-(2*stroke)-textSize;
-
+        double balances = Math.max(1d, maxCents - (double) minCents);
+        double duration = Math.max(1d, maxTime - (double) minTime);
+        chartCanvas.save();
+        chartCanvas.clipRect(plotLeft - stroke / 2, plotTop - stroke / 2,
+            plotRight + stroke / 2, plotBottom + stroke / 2);
         data.moveToFirst();
         for (int i = 0; i != l; ++i) {
             int envelope = data.getInt(1);
             long cents = data.getLong(0);
             long time = data.getLong(3);
-            float pointHeight = usableHeight-(float)((cents-minCents)*usableHeight/Math.max(1d, maxCents - (double) minCents))+stroke;
-            float pointPosition = (float)((time-minTime)*usableWidth/Math.max(1d, maxTime - (double) minTime))+stroke+textSize;
+            float pointHeight = plotBottom - (float)((cents - (double) minCents)
+                * plotHeight / balances);
+            float pointPosition = plotLeft + (float)((time - (double) minTime)
+                * plotWidth / duration);
             if (envelope != currentEnvelope) {
                 if (currentPath != null) {
-                    currentPath.rLineTo(usableWidth, 0);
+                    currentPath.rLineTo(plotWidth, 0);
                     chartCanvas.drawPath(currentPath, brush);
                 }
-                int color = data.getInt(2);
+                int color = ColorUtils.compositeColors(data.getInt(2), graphBackground);
+                if (ColorUtils.calculateContrast(color, graphBackground) < 3) {
+                    color = ColorUtils.blendARGB(color, foreground, 0.55f);
+                }
                 brush.setColor(color);
                 currentEnvelope = envelope;
                 currentPath = new Path();
                 int transactionCents = data.getInt(5);
                 if (transactionCents != cents) {
-                    currentPath.moveTo(stroke+textSize, pointHeight);
+                    currentPath.moveTo(plotLeft, pointHeight);
                     currentPath.lineTo(pointPosition, pointHeight);
                 } else {
                     currentPath.moveTo(pointPosition, pointHeight);
@@ -184,9 +208,10 @@ public class GraphFragment extends Fragment
             data.moveToNext();
         }
         if (currentPath != null) {
-            currentPath.rLineTo(usableWidth, 0);
+            currentPath.rLineTo(plotWidth, 0);
             chartCanvas.drawPath(currentPath, brush);
         }
+        chartCanvas.restore();
         Path side = new Path();
         side.moveTo(textSize, height);
         side.lineTo(textSize, 0);

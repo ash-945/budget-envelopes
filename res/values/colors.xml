@@ -15,5 +15,7 @@
     <color name="foreground">#20231C</color>
     <color name="accent">#476518</color>
     <color name="futureForeground">#005D8C</color>
+    <color name="panelOutline">@android:color/transparent</color>
+    <color name="graphAxis">#B7B7B7</color>
 </resources>
 

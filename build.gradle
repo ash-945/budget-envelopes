@@ -2,22 +2,17 @@ plugins {
     id 'com.android.application' version '8.13.2'
 }
 
-def sideBySide = providers.gradleProperty('sideBySide').isPresent()
-
 android {
     namespace 'com.notriddle.budget'
     compileSdk 36
     buildToolsVersion '36.0.0'
 
     defaultConfig {
-        applicationId sideBySide ? 'io.github.ash945.budgetenvelopes' : 'com.notriddle.budget'
-        manifestPlaceholders = [
-            budgetAppLabel: sideBySide ? '@string/fork_app_name' : '@string/app_name'
-        ]
+        applicationId 'io.github.ash945.budgetenvelopes'
         minSdk 23
         targetSdk 36
-        versionCode 45
-        versionName '4.5.0'
+        versionCode 46
+        versionName '4.5.1'
     }
 
     buildFeatures {

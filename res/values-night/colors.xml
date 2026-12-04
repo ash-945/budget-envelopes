@@ -11,4 +11,6 @@
     <color name="selectedCardBackground">#2C3F1D</color>
     <color name="superSelectedCardBackground">#384D25</color>
     <color name="cardDivider">#383838</color>
+    <color name="panelOutline">#626262</color>
+    <color name="graphAxis">#626262</color>
 </resources>

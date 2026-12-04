@@ -212,20 +212,26 @@ public class EnvelopesActivity extends LockedActivity
         configureFragment(frag);
     }
 
+    private boolean isHomeScreen() {
+        return getFragmentManager().findFragmentById(R.id.content_frame)
+            instanceof EnvelopesFragment;
+    }
+
     private void updateBackCallback() {
         budgetBack.setEnabled(mDrawerLayout.isDrawerOpen(mNavDrawer)
-            || getFragmentManager().getBackStackEntryCount() > 0);
+            || getFragmentManager().getBackStackEntryCount() > 0
+            || !isHomeScreen());
     }
 
     private void navigateBack() {
         FragmentManager fragmentManager = getFragmentManager();
         if (mDrawerLayout.isDrawerOpen(mNavDrawer)) {
             mDrawerLayout.closeDrawers();
-        } else if (fragmentManager.getBackStackEntryCount() != 0) {
+        } else if (fragmentManager.getBackStackEntryCount() > 0) {
             fragmentManager.popBackStackImmediate();
-            configureFragment(
-                fragmentManager.findFragmentById(R.id.content_frame)
-            );
+            configureFragment(fragmentManager.findFragmentById(R.id.content_frame));
+        } else if (!isHomeScreen()) {
+            topFragment(EnvelopesFragment.class, FragmentTransaction.TRANSIT_FRAGMENT_CLOSE, null);
         }
     }
 
@@ -289,10 +295,8 @@ public class EnvelopesActivity extends LockedActivity
                     mDrawerLayout.closeDrawer(mNavDrawer);
                 } else if (mDrawerIndicatorEnabled) {
                     mDrawerLayout.openDrawer(mNavDrawer);
-                } else if (getFragmentManager().getBackStackEntryCount() > 0) {
-                    navigateBack();
                 } else {
-                    topFragment(EnvelopesFragment.class, FragmentTransaction.TRANSIT_FRAGMENT_CLOSE, null);
+                    navigateBack();
                 }
                 return true;
         }

@@ -31,16 +31,12 @@ Install JDK 17, Android SDK Platform 36, and Android SDK Build-Tools 36.0.0. Set
 Find the APKs under `build/outputs/apk/`. The release build is unsigned. Sign it
 using your release key before distributing it. Reuse the same key for updates.
 
-### Install alongside an existing copy
+### Install or update the fork
 
-The release includes a **side-by-side APK** with its own app ID. Use it if you
-already have Budget installed and want to keep that copy and its data. The new
-app appears as **Budget Envelopes**. Export a transaction CSV from your old copy
-and import it into the new one to bring over your transaction history.
-
-Use the standard APK for an in-place update if your installed copy uses the
-same signing certificate. To build the side-by-side APK from source, run
-`./gradlew assembleRelease -PsideBySide`.
+The signed release APK installs as **Budget Envelopes** using the same app ID
+as this fork’s original side-by-side APK. It can coexist with the upstream
+Budget app. To transfer transaction history from the upstream app, export a
+CSV there and import it into Budget Envelopes.
 
 The CSV carries transaction history by envelope name. It omits envelope
 colors, last-paycheck amounts, and recurrence settings.

@@ -16,6 +16,7 @@
                  android:layout_height="wrap_content"
                  android:layout_margin="@dimen/cardSpacing"
                  android:padding="@dimen/cardPadding"
+                 android:foreground="@drawable/panel_outline"
                  android:background="@color/cardBackground">
     </FrameLayout>
 </LinearLayout>
