@@ -441,35 +441,6 @@ public class EnvelopeDetailsFragment extends Fragment
         }
     }
 
-    private void changeColor() {
-        if (mColor == 0) {
-            mColor = 0xFFFFC1C1;
-        } else if (mColor == 0xFFFFC1C1) {
-            mColor = 0xFFFF1F8F;
-        } else if (mColor == 0xFFFF1F8F) {
-            mColor = 0xFFFF4444;
-        } else if (mColor == 0xFFFF4444) {
-            mColor = 0xFFAA66CC;
-        } else if (mColor == 0xFFAA66CC) {
-            mColor = 0xFF33B5E5;
-        } else if (mColor == 0xFF33B5E5) {
-            mColor = 0xFF33E5B5;
-        } else if (mColor == 0xFF33E5B5) {
-            mColor = 0xFF005FDE;
-        } else if (mColor == 0xFF005FDE) {
-            mColor = 0xFFCE6F00;
-        } else if (mColor == 0xFFCE6F00) {
-            mColor = 0xFFFFBB33;
-        } else {
-            mColor = 0;
-        }
-        updateColorDot();
-        ContentValues values = new ContentValues();
-        values.put("color", mColor);
-        needDatabase().update("envelopes", values, "_id = ?", new String[] {Integer.toString(mId)});
-        getActivity().getContentResolver().notifyChange(EnvelopesOpenHelper.URI, null);
-    }
-
     @Override public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
         inflater.inflate(R.menu.envelopedetailsactivity, menu);
     }
@@ -485,7 +456,7 @@ public class EnvelopeDetailsFragment extends Fragment
                 sF.show(getFragmentManager(), "dialog");
                 return true;
             case R.id.color_menuItem:
-                changeColor();
+                EnvelopeColorDialog.newInstance(mId, mColor).show(getFragmentManager(), "dialog");
                 return true;
         }
         return super.onOptionsItemSelected(item);

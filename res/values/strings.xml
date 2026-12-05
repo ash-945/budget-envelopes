@@ -107,4 +107,8 @@ GNU General Public License for more details.</string>
     <string name="transfer_from_envelope">Transfer from envelope</string>
     <string name="transfer_from_named_envelope">Transfer from %1$s</string>
     <string name="transfer_envelope_unavailable">One of the selected envelopes is unavailable.</string>
+    <string name="color_brightness">Brightness</string>
+    <string name="color_hex">Hex color</string>
+    <string name="apply_color">Apply</string>
+    <string name="clear_envelope_color">No color</string>
 </resources>
