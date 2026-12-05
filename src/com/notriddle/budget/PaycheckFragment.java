@@ -146,7 +146,7 @@ public class PaycheckFragment extends OkFragment
             null,
             null,
             null,
-            "name"
+            EnvelopesOpenHelper.HOME_ORDER
         );
         retVal.setNotificationUri(EnvelopesOpenHelper.URI);
         return retVal;

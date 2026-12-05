@@ -11,8 +11,8 @@ android {
         applicationId 'io.github.ash945.budgetenvelopes'
         minSdk 23
         targetSdk 36
-        versionCode 53
-        versionName '4.8.0'
+        versionCode 54
+        versionName '4.8.1'
     }
 
     buildFeatures {
