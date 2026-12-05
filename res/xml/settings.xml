@@ -7,6 +7,15 @@
         android:summary="@string/amoled_mode_summary"
         android:title="@string/amoled_mode" />
 
+    <ListPreference
+        android:key="@string/graph_history_key"
+        android:defaultValue="60_days"
+        android:dialogTitle="@string/graph_history"
+        android:entries="@array/graph_history_entries"
+        android:entryValues="@array/graph_history_values"
+        android:summary="%s"
+        android:title="@string/graph_history" />
+
     <EditTextPreference
         android:key="com.notriddle.budget.pin"
         android:summary="@string/pin_settings_summary"

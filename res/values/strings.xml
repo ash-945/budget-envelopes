@@ -94,6 +94,24 @@ GNU General Public License for more details.</string>
     <string name="settings_name">Settings</string>
     <string name="pin_notify">Unlocked. Tap to lock.</string>
     <string name="graph_time">Time</string>
+    <string name="graph_history">Graph history</string>
+    <string name="graph_history_key" translatable="false">com.notriddle.budget.graph_history</string>
+    <string-array name="graph_history_entries">
+        <item>1 week</item>
+        <item>1 month</item>
+        <item>2 months</item>
+        <item>60 days (default)</item>
+        <item>3 months</item>
+        <item>1 year</item>
+    </string-array>
+    <string-array name="graph_history_values" translatable="false">
+        <item>1_week</item>
+        <item>1_month</item>
+        <item>2_months</item>
+        <item>60_days</item>
+        <item>3_months</item>
+        <item>1_year</item>
+    </string-array>
     <string name="delete_envelope">Delete</string>
     <string name="delete_envelope_message">Delete this envelope and all its transactions?</string>
     <string name="delete_named_envelope_message">Delete “%1$s” and all its transactions?</string>
