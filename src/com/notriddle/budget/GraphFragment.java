@@ -232,7 +232,7 @@ public class GraphFragment extends Fragment
         }
 
         float tickLength = cardPadding / 2f;
-        float plotLeft = textSize + cardPadding + labelWidth + tickLength;
+        float plotLeft = cardPadding + labelWidth + tickLength;
         float plotWidth = plotRight - plotLeft;
         if (plotWidth <= 0 || plotHeight <= 0) {
             return chart;
@@ -297,10 +297,6 @@ public class GraphFragment extends Fragment
             chartCanvas.drawPath(currentPath, brush);
         }
         chartCanvas.restore();
-        Path side = new Path();
-        side.moveTo(textSize, plotBottom);
-        side.lineTo(textSize, plotTop);
-        chartCanvas.drawTextOnPath(context.getString(R.string.envelopeDetails_balance), side, 0, 0, pen);
         Path bottom = new Path();
         bottom.moveTo(0, height-cardPadding);
         bottom.lineTo(width, height-cardPadding);
