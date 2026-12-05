@@ -6,7 +6,9 @@ import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.os.Build;
 import android.util.AttributeSet;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -94,14 +96,14 @@ public class TransferDragLayout extends FrameLayout {
                     postOnAnimation(scrollFrame);
                 }
                 if (dragging) {
-                    updateTarget();
+                    updateTarget(true);
                 }
                 break;
             case MotionEvent.ACTION_UP:
                 if (dragging) {
                     pointerX = event.getX();
                     pointerY = event.getY();
-                    updateTarget();
+                    updateTarget(false);
                     finishDrop();
                 } else {
                     View handle = sourceHandle;
@@ -117,10 +119,16 @@ public class TransferDragLayout extends FrameLayout {
         return true;
     }
 
-    private void updateTarget() {
+    private void updateTarget(boolean moving) {
         View card = cardAt(pointerX, pointerY);
         long id = card == null ? AdapterView.INVALID_ROW_ID : idOf(card);
-        targetId = id == sourceId ? AdapterView.INVALID_ROW_ID : id;
+        long nextTarget = id == sourceId ? AdapterView.INVALID_ROW_ID : id;
+        if (moving && nextTarget != targetId && nextTarget != AdapterView.INVALID_ROW_ID) {
+            performHapticFeedback(Build.VERSION.SDK_INT >= 34
+                ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+                : HapticFeedbackConstants.CLOCK_TICK);
+        }
+        targetId = nextTarget;
         invalidate();
     }
 
@@ -136,7 +144,7 @@ public class TransferDragLayout extends FrameLayout {
             int oldY = scroll.getScrollY();
             scroll.scrollBy(0, step);
             if (scroll.getScrollY() != oldY) {
-                updateTarget();
+                updateTarget(true);
             }
         }
         postOnAnimation(scrollFrame);
@@ -148,6 +156,9 @@ public class TransferDragLayout extends FrameLayout {
         boolean valid = cardFor(from) != null && cardFor(to) != null;
         cancelTransfer();
         if (valid) {
+            performHapticFeedback(Build.VERSION.SDK_INT >= 34
+                ? HapticFeedbackConstants.SEGMENT_TICK
+                : HapticFeedbackConstants.VIRTUAL_KEY);
             listener.onTransfer(from, to);
         }
     }
