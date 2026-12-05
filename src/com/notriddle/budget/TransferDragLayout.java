@@ -1,8 +1,5 @@
 package com.notriddle.budget;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
@@ -48,10 +45,6 @@ public class TransferDragLayout extends FrameLayout {
     private float pointerY;
     private boolean tracking;
     private boolean dragging;
-    private ValueAnimator settle;
-    private float progress;
-    private float dropX;
-    private float dropY;
 
     public TransferDragLayout(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -150,50 +143,21 @@ public class TransferDragLayout extends FrameLayout {
     }
 
     private void finishDrop() {
-        tracking = false;
-        dragging = false;
-        removeCallbacks(scrollFrame);
-        getParent().requestDisallowInterceptTouchEvent(false);
-        View target = cardFor(targetId);
-        if (target == null || cardFor(sourceId) == null) {
-            cancelTransfer();
-            return;
+        long from = sourceId;
+        long to = targetId;
+        boolean valid = cardFor(from) != null && cardFor(to) != null;
+        cancelTransfer();
+        if (valid) {
+            listener.onTransfer(from, to);
         }
-        locate(target);
-        dropX = bounds.centerX();
-        dropY = bounds.centerY();
-        final long from = sourceId;
-        final long to = targetId;
-        settle = ValueAnimator.ofFloat(0, 1);
-        settle.setDuration(175);
-        settle.addUpdateListener(animation -> {
-            progress = (float) animation.getAnimatedValue();
-            invalidate();
-        });
-        settle.addListener(new AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(Animator animation) {
-                if (settle == animation) {
-                    settle = null;
-                    cancelTransfer();
-                    listener.onTransfer(from, to);
-                }
-            }
-        });
-        settle.start();
     }
 
     void cancelTransfer() {
-        ValueAnimator animation = settle;
-        settle = null;
-        if (animation != null) {
-            animation.cancel();
-        }
         if (tracking && getParent() != null) {
             getParent().requestDisallowInterceptTouchEvent(false);
         }
         tracking = false;
         dragging = false;
-        progress = 0;
         sourceId = targetId = AdapterView.INVALID_ROW_ID;
         sourceHandle = null;
         removeCallbacks(scrollFrame);
@@ -242,7 +206,7 @@ public class TransferDragLayout extends FrameLayout {
 
     @Override protected void dispatchDraw(Canvas canvas) {
         super.dispatchDraw(canvas);
-        if (!dragging && settle == null) {
+        if (!dragging) {
             return;
         }
         highlight(canvas, cardFor(sourceId), false);
@@ -253,9 +217,7 @@ public class TransferDragLayout extends FrameLayout {
             sourceX = bounds.centerX();
             sourceY = bounds.centerY();
         }
-        float tipX = pointerX + (dropX - pointerX) * progress;
-        float tipY = pointerY + (dropY - pointerY) * progress;
-        drawArrow(canvas, tipX, tipY);
+        drawArrow(canvas, pointerX, pointerY);
     }
 
     private void highlight(Canvas canvas, View card, boolean target) {
@@ -285,7 +247,6 @@ public class TransferDragLayout extends FrameLayout {
         float ux = dx / length;
         float uy = dy / length;
         paint.setColor(accent);
-        paint.setAlpha((int) (255 * (1 - progress)));
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(2.5f * density);
         paint.setStrokeCap(Paint.Cap.ROUND);

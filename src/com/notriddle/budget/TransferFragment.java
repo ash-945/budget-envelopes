@@ -18,6 +18,7 @@
 
 package com.notriddle.budget;
 
+import android.app.AlertDialog;
 import android.app.LoaderManager.LoaderCallbacks;
 import android.content.Loader;
 import android.database.Cursor;
@@ -61,6 +62,16 @@ public class TransferFragment extends OkFragment
         initialSource = selection.getLong(SOURCE, AdapterView.INVALID_ROW_ID);
         initialDestination = selection.getLong(DESTINATION, AdapterView.INVALID_ROW_ID);
         getLoaderManager().initLoader(0, null, this);
+    }
+
+    @Override public AlertDialog onCreateDialog(Bundle state) {
+        AlertDialog dialog = super.onCreateDialog(state);
+        Bundle args = getArguments();
+        if (args != null && args.getLong(DESTINATION, AdapterView.INVALID_ROW_ID)
+                != AdapterView.INVALID_ROW_ID) {
+            dialog.getWindow().setWindowAnimations(0);
+        }
+        return dialog;
     }
 
     @Override public void onSaveInstanceState(Bundle state) {
