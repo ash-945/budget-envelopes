@@ -111,4 +111,5 @@ GNU General Public License for more details.</string>
     <string name="color_hex">Hex color</string>
     <string name="apply_color">Apply</string>
     <string name="clear_envelope_color">No color</string>
+    <string name="color_wheel_description">Color wheel for hue and saturation. Use the hex color field to enter an exact color.</string>
 </resources>

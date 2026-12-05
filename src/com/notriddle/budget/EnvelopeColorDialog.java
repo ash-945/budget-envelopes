@@ -16,12 +16,14 @@ import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.SeekBar;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 public class EnvelopeColorDialog extends DialogFragment {
     private static final String ENVELOPE_ID = "envelopeId";
     private static final String COLOR = "color";
     private static final String HSV = "hsv";
     private static final String HEX = "hex";
+    private static final Pattern RGB_HEX = Pattern.compile("#?[0-9a-fA-F]{6}");
     private static final int DEFAULT_COLOR = 0xFF669933;
 
     private ColorWheelView wheel;
@@ -81,7 +83,9 @@ public class EnvelopeColorDialog extends DialogFragment {
         });
         refreshFromWheel();
         if (state != null && state.containsKey(HEX)) {
-            hex.setText(state.getString(HEX));
+            String savedHex = state.getString(HEX);
+            setHexText(savedHex);
+            validHex = RGB_HEX.matcher(savedHex).matches();
         }
 
         AlertDialog dialog = builder.setTitle(R.string.colorEnvelope_menuItem)
@@ -109,17 +113,21 @@ public class EnvelopeColorDialog extends DialogFragment {
     }
 
     private void refreshFromWheel() {
-        updatingHex = true;
-        hex.setText(String.format(Locale.ROOT, "#%06X", wheel.getColor() & 0xFFFFFF));
-        updatingHex = false;
+        setHexText(String.format(Locale.ROOT, "#%06X", wheel.getColor() & 0xFFFFFF));
         validHex = true;
         refreshPreview();
     }
 
+    private void setHexText(String text) {
+        updatingHex = true;
+        hex.setText(text);
+        updatingHex = false;
+    }
+
     private void readHex(String text) {
-        String digits = text.startsWith("#") ? text.substring(1) : text;
-        validHex = digits.matches("[0-9a-fA-F]{6}");
+        validHex = RGB_HEX.matcher(text).matches();
         if (validHex) {
+            String digits = text.startsWith("#") ? text.substring(1) : text;
             wheel.setColor(0xFF000000 | Integer.parseInt(digits, 16));
         }
         refreshPreview();
