@@ -68,13 +68,13 @@ public class PaycheckEnvelopesAdapter extends CursorAdapter {
 
     private static class CardContents {
         public CardContents(View v) {
-            parent = v;
             name = (TextView) v.findViewById(R.id.name);
             value = (EditMoney) v.findViewById(R.id.value);
+            colorStripe = v.findViewById(R.id.envelope_color_stripe);
         }
-        public View parent;
-        public TextView name;
-        public EditMoney value;
+        final TextView name;
+        final EditMoney value;
+        final View colorStripe;
     };
 
     @Override public void bindView(View v, Context cntx, Cursor csr) {
@@ -128,11 +128,7 @@ public class PaycheckEnvelopesAdapter extends CursorAdapter {
         contents.value.setTag(id);
         mDeposites.put(id, Long.valueOf(cents));
         int color = csr.getInt(csr.getColumnIndexOrThrow("color"));
-        contents.name.setTextColor(Util.envelopeForeground(contents.name.getContext(), color));
-        if (color == 0) {
-            contents.name.setBackgroundDrawable(null);
-        } else {
-            contents.name.setBackgroundColor(color);
-        }
+        contents.colorStripe.setBackgroundColor(color);
+        contents.colorStripe.setVisibility(color == 0 ? View.INVISIBLE : View.VISIBLE);
     }
 }
